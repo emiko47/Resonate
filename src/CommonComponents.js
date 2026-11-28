@@ -73,8 +73,7 @@ function TagList({names, editableCallback = undefined, creatable = false}) {
                 const index = unselectedNames.find(x => x.value === selectedName.value);
                 if (index !== -1) {
                   unselectedNames.splice(index, 1);
-                  names.push(selectedName.value);
-                  editableCallback(names);
+                  editableCallback([...names, selectedName.value]);
                   setUnselectedNames(unselectedNames);
                 }
               }

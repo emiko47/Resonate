@@ -4,12 +4,10 @@ import "./cssfiles/createpost.css";
 import BackButton from "./BackButton";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
-import { communitiesData } from "./mockdata/Communities";
-import {
-  readPostDrafts,
-  savePostDraft,
-  removePostDraft,
-} from "./PostDraftStorage";
+import { getJsonItem, communitiesStorageKey } from "./mockdata/MockDataStorage";
+import { readPostDrafts, savePostDraft, removePostDraft } from "./PostDraftStorage";
+
+
 function CreatePost() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -17,15 +15,18 @@ function CreatePost() {
   const [initial] = useState(() =>
     readPostDrafts().find((draft) => draft.id === draftId),
   );
-  const communityId =
-    initial?.communityId || params.get("community") || "calgary-rap";
-  const communityName =
-    initial?.communityName ||
-    communitiesData.find((c) => c.id === communityId)?.name ||
-    "Calgary Rap";
   const [title, setTitle] = useState(initial?.title || "");
   const [content, setContent] = useState(initial?.content || "");
   const [error, setError] = useState("");
+  const communityId = initial?.communityId || params.get("community");
+  const communityName = initial?.communityName || getJsonItem(communitiesStorageKey).find((c) => c.id === communityId)?.name;
+  if (communityName === undefined) {
+    return (
+      <div>
+        Community {communityId} does not exist.
+      </div>
+    )
+  }
   const draftCount = readPostDrafts().length;
   const dirty = Boolean(title || content);
   function saveAndLeave(destination) {

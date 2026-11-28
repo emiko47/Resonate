@@ -8,14 +8,15 @@ import { formatTimeAgo } from './Functions';
 import { getJsonItem, communitiesStorageKey } from './mockdata/MockDataStorage';
 import { defaultGenres } from './mockdata/Genres';
 
+
 function Communities() {
   const [activeTab, setActiveTab] = useState(0);
   const [filterGenres, setFilterGenres] = useState(defaultGenres);
   const navigate = useNavigate();
 
   const data = [
-    { label: 'Discover', communityIds: [0, 1, 2, 3] },
-    { label: 'My Communities', communityIds: [1, 3] }
+    { label: 'Discover', communities: getJsonItem(communitiesStorageKey) },
+    { label: 'My Communities', communities: [] }
   ];
 
   return (
@@ -41,8 +42,8 @@ function Communities() {
         </div>
         {/* Tab Panels */}
         <div class="communitiesList">
-          {data[activeTab].communityIds.map((id) => (
-            <CommunityComponent id={id} />
+          {data[activeTab].communities.filter(c => communityMatchesGenres(c, filterGenres)).map((c) => (
+            <CommunityComponent community={c} />
           ))}
         </div>
         <button id="createCommunityButton" type="button" onClick={() => {
@@ -68,28 +69,43 @@ function Communities() {
   );
 }
 
-function CommunityComponent({id}) {
-  const communityData = getJsonItem(communitiesStorageKey)[id];
+
+function CommunityComponent({community}) {
   const navigate = useNavigate();
   return (
     <button class="communityPreview" onClick={() => {
-      navigate(communityData.id);
+      navigate(community.id);
     }}>
       <div class="communityPreviewSummaryCol">
         <div class="communityPreviewTitleRow">
-          <span class="communityPreviewTitle">{communityData.name}</span>
-          <TagList names={communityData.tags} />
+          <span class="communityPreviewTitle">{community.name}</span>
+          <TagList names={community.tags} />
         </div>
         <p class="communityPreviewDescription">
-          {communityData.description}
+          {community.description}
         </p>
       </div>
       <div class="communityPreviewStatsCol">
-        <span>Last post {formatTimeAgo(communityData.lastPost)}</span>
-        <span>{communityData.numberPosts} posts</span>
+        {
+          community.posts.length > 0
+          ? <span>Last post {formatTimeAgo(community.posts[0].time)}</span>
+          : <span></span>
+        }
+        <span>{community.posts.length} posts</span>
       </div>
     </button>
   );
 }
+
+
+function communityMatchesGenres(community, genres) {
+  for (let i=0; i<genres.length; i++) {
+    if (community.tags.includes(genres[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 
 export default Communities;

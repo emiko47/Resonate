@@ -8,20 +8,28 @@ import { Link } from "react-router-dom";
 import BackButton from "./BackButton";
 import Icon from "./Icon";
 
-import { postsData } from "./mockdata/Communities";
+import { getJsonItem, communitiesStorageKey } from "./mockdata/MockDataStorage";
+import { countComments } from "./Post";
 
 function Community() {
   const { communityId } = useParams();
   const navigate = useNavigate();
 
-  const data = [0, 1];
+  const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
+  if (community === undefined) {
+    return (
+      <div>
+        Community {communityId} does not exist.
+      </div>
+    )
+  }
 
   return (
     <div id="communityRoot">
       <BackButton to="/communities" label="Back to communities" />
       <div id="communityHeader">
-        <span>Calgary Rap</span>
-        <p>The community for local rappers in Calgary</p>
+        <span>{community.name}</span>
+        <p>{community.description}</p>
         <div>
           <input
             id="communityKeywords"
@@ -39,8 +47,8 @@ function Community() {
         </div>
       </div>
       <div id="postsList">
-        {data.map((id) => (
-          <PostComponent id={id} />
+        {community.posts.map((p) => (
+          <PostComponent post={p} />
         ))}
       </div>
       <div id="postPageNumbers">
@@ -74,28 +82,27 @@ function Community() {
   );
 }
 
-function PostComponent({ id }) {
+function PostComponent({ post }) {
   const navigate = useNavigate();
-  const postData = postsData[id];
   return (
     <button
       class="postPreview"
       onClick={() => {
-        navigate(`${postData.id}`);
+        navigate(`${post.id}`);
       }}
     >
       <div class="postPreviewSummaryCol">
         <div class="postPreviewTitleRow">
-          <span class="postPreviewTitle">{postData.name}</span>
+          <span class="postPreviewTitle">{post.name}</span>
           <span class="postPreviewUser">
-            &nbsp;· <User username={postData.username} />
+            &nbsp;· <User username={post.username} />
           </span>
         </div>
-        <p class="postPreviewBody">{postData.body.substring(0, 150)}</p>
+        <p class="postPreviewBody">{post.body.substring(0, 150)}</p>
       </div>
       <div class="postPreviewStatsCol">
-        <span>{formatTimeAgo(postData.time)}</span>
-        <span>{postData.numberComments} comments</span>
+        <span>{formatTimeAgo(post.time)}</span>
+        <span>{countComments(post.comments)} comments</span>
       </div>
     </button>
   );

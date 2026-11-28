@@ -166,8 +166,7 @@ function CreateCommunity() {
                 name: name,
                 description: description,
                 tags: genres,
-                lastPost: null,
-                numberPosts: 0
+                posts: []
               }
               const allCommunities = getJsonItem(communitiesStorageKey);
               allCommunities.push(communityData);
