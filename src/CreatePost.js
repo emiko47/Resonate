@@ -4,7 +4,7 @@ import "./cssfiles/createpost.css";
 import BackButton from "./BackButton";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
-import { getJsonItem, communitiesStorageKey } from "./mockdata/MockDataStorage";
+import { getJsonItem, setJsonItem, communitiesStorageKey } from "./mockdata/MockDataStorage";
 import { readPostDrafts, savePostDraft, removePostDraft } from "./PostDraftStorage";
 
 
@@ -19,8 +19,9 @@ function CreatePost() {
   const [content, setContent] = useState(initial?.content || "");
   const [error, setError] = useState("");
   const communityId = initial?.communityId || params.get("community");
-  const communityName = initial?.communityName || getJsonItem(communitiesStorageKey).find((c) => c.id === communityId)?.name;
-  if (communityName === undefined) {
+  const communities = getJsonItem(communitiesStorageKey);
+  const community = communities.find((c) => c.id === communityId)
+  if (community === undefined) {
     return (
       <div>
         Community {communityId} does not exist.
@@ -37,7 +38,7 @@ function CreatePost() {
           title,
           content,
           communityId,
-          communityName,
+          communityName: community.name,
         });
       navigate(destination);
     } catch {
@@ -58,7 +59,17 @@ function CreatePost() {
         }
         try {
           if (initial?.id) removePostDraft(initial.id);
-          navigate(`/communities/${communityId}/123`);
+          const postId = `post-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          community.posts.push({
+            id: postId,
+            name: title,
+            username: "user",   // TODO
+            body: content,
+            time: Date.now(),
+            comments: []
+          })
+          setJsonItem(communitiesStorageKey, communities);
+          navigate(`/communities/${communityId}/${postId}`);
         } catch {
           setError("Could not update your saved draft. Please try again.");
         }
@@ -94,7 +105,7 @@ function CreatePost() {
         <div className="composition-community">
           <Icon name="users" size={18} />
           <span>
-            Posting in <strong>{communityName}</strong>
+            Posting in <strong>{community.name}</strong>
           </span>
         </div>
         <div id="createPostTitleArea">
