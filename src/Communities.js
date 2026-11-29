@@ -10,7 +10,7 @@ import { getJsonItem, setJsonItem, communitiesStorageKey, communitiesTextFilterS
 
 function Communities() {
   const [activeTab, setActiveTab] = useState(0);
-  const [filterText, setFilterText] = useState(localStorage.getItem(communitiesTextFilterStorageKey));
+  const [filterText, setFilterText] = useState(localStorage.getItem(communitiesTextFilterStorageKey) || "");
   const [filterGenres, setFilterGenres] = useState(getJsonItem(communitiesGenreFilterStorageKey) || []);
   const navigate = useNavigate();
 

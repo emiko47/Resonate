@@ -14,6 +14,7 @@ export const usersStorageKey = "resonate.users";
 
 export const communitiesTextFilterStorageKey = "resonate.filters.communities.search";
 export const communitiesGenreFilterStorageKey = "resonate.filters.communities.genres";
+export const postsTextFilterStorageKey = "resonate.filters.posts.search";
 
 export function setJsonItem(key, value) {
     localStorage.setItem(

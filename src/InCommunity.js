@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import "./cssfiles/incommunity.css";
 import "./cssfiles/commoncomponents.css";
@@ -7,19 +8,18 @@ import { Link } from "react-router-dom";
 import BackButton from "./BackButton";
 import Icon from "./Icon";
 
-import { getJsonItem, communitiesStorageKey } from "./mockdata/MockDataStorage";
+import { getJsonItem, communitiesStorageKey, postsTextFilterStorageKey } from "./mockdata/MockDataStorage";
 import { countComments } from "./Post";
-
-function makePageNumbers(numbers) {
-  return numbers.map((pageNum) => (
-    <PageNumComponent pageNum={pageNum} />
-  ));
-}
 
 function Community() {
   const { communityId } = useParams();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+
+  const [filterText, setFilterText] = useState(localStorage.getItem(postsTextFilterStorageKey) || "");
+  useEffect(() => {
+    localStorage.setItem(postsTextFilterStorageKey, filterText);
+  }, [filterText]);
 
   const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
   if (community === undefined) {
@@ -29,8 +29,32 @@ function Community() {
       </div>
     )
   }
-  const pageCount = Math.ceil(community.posts.length/20);
+  const posts = community.posts.filter(p => p.name.toLowerCase().includes(filterText.toLowerCase()) || p.body.toLowerCase().includes(filterText.toLowerCase()))
+  const pageCount = Math.ceil(posts.length/20);
   const page = Number(params.get("page") || "1");
+
+  function makePageNumbers(numbers) {
+    return numbers.map((pageNum) => (
+      <PageNumComponent pageNum={pageNum} />
+    ));
+  }
+
+  function PageNumComponent({ pageNum, display }) {
+    if (!display) {
+      if (pageNum <= 0 || pageNum > pageCount) {
+        return null;
+      }
+      display = pageNum;
+    }
+    return (
+      <button onClick={() => {
+        setParams((prev) => {
+          prev.set("page", pageNum);
+          return prev;
+        });
+      }} disabled={pageNum < 1 || pageNum > pageCount || pageNum === page}>{display}</button>
+    )
+  }
 
   return (
     <div id="communityRoot">
@@ -43,6 +67,10 @@ function Community() {
             id="communityKeywords"
             type="text"
             placeholder="Search by title &amp; content"
+            value={filterText}
+            onChange={(event) => {
+              setFilterText(event.target.value);
+            }}
           ></input>
           <button class="iconButton">
             <img
@@ -55,7 +83,16 @@ function Community() {
         </div>
       </div>
       <div id="postsList">
-        {community.posts.slice((page-1)*20, page*20).map((p) => (
+        {
+          posts.length === 0
+          ? <span>{
+              community.posts.length === 0
+              ? "This community is empty. Make the first post!"
+              : "No posts match your search"
+            }</span>
+          : null
+        }
+        {posts.slice((page-1)*20, page*20).map((p) => (
           <PostComponent post={p} />
         ))}
       </div>
@@ -126,28 +163,6 @@ function PostComponent({ post }) {
       </div>
     </button>
   );
-}
-
-function PageNumComponent({ pageNum, display }) {
-  const { communityId } = useParams();
-  const [params, setParams] = useSearchParams();
-  const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
-  const pageCount = Math.ceil(community.posts.length/20);
-  const page = Number(params.get("page") || "1");
-  if (!display) {
-    if (pageNum <= 0 || pageNum > pageCount) {
-      return null;
-    }
-    display = pageNum;
-  }
-  return (
-    <button onClick={() => {
-      setParams((prev) => {
-        prev.set("page", pageNum);
-        return prev;
-      });
-    }} disabled={pageNum < 1 || pageNum > pageCount || pageNum === page}>{display}</button>
-  )
 }
 
 export default Community;
