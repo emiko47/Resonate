@@ -90,3 +90,30 @@ test("post route selects the right post and new discussions respect newest-first
   const list = screen.getByRole("list", { name: "Post discussions" });
   expect(list.firstElementChild).toHaveTextContent("A new root discussion");
 });
+
+test("a post can be saved to and removed from My Collections", () => {
+  setup();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Save discussion My thoughts about this song",
+    }),
+  );
+
+  const collections = JSON.parse(
+    localStorage.getItem("resonate.collections.v1.guest"),
+  );
+  expect(collections.savedDiscussions).toEqual(["calgary-rap:1"]);
+  expect(collections.itemsById["calgary-rap:1"]).toMatchObject({
+    label: "My thoughts about this song",
+    postId: "1",
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Remove discussion My thoughts about this song",
+    }),
+  );
+  expect(
+    JSON.parse(localStorage.getItem("resonate.collections.v1.guest")).savedDiscussions,
+  ).toEqual([]);
+});

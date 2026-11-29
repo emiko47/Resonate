@@ -52,4 +52,121 @@ function calculateDropdownPosition(event) {
 }
 
 
-export { formatTimeAgo, formatTimeAgoOrDate, stringToColour, calculateDropdownPosition };
+const collectionStoragePrefix = "resonate.collections.v1";
+
+function readUserCollections(userId = "guest") {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(`${collectionStoragePrefix}.${userId}`),
+    );
+    return saved && typeof saved === "object" ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+function toggleUserCollectionItem(userId, collectionName, itemId, itemRecord) {
+  const collections = readUserCollections(userId);
+  const currentItems = Array.isArray(collections[collectionName])
+    ? collections[collectionName]
+    : [];
+  const isSameItem = (entry) => {
+    const storedId =
+      entry && typeof entry === "object"
+        ? entry.id ||
+          (entry.communityId && entry.postId
+            ? `${entry.communityId}:${entry.postId}`
+            : "")
+        : entry;
+    return String(storedId) === String(itemId);
+  };
+  const nextItems = currentItems.some(isSameItem)
+    ? currentItems.filter((entry) => !isSameItem(entry))
+    : [...currentItems, itemId];
+  const nextCollections = {
+    ...collections,
+    [collectionName]: nextItems,
+    itemsById: {
+      ...(collections.itemsById || {}),
+      ...(itemRecord ? { [itemId]: itemRecord } : {}),
+    },
+  };
+
+  try {
+    localStorage.setItem(
+      `${collectionStoragePrefix}.${userId}`,
+      JSON.stringify(nextCollections),
+    );
+  } catch {}
+
+  return nextCollections;
+}
+
+async function searchExploreMusic(query, type = "all") {
+  const entity = type === "artist" ? "musicArtist" : "song";
+  const parameters = new URLSearchParams({
+    term: query,
+    entity,
+    limit: "24",
+    media: "music",
+  });
+  const response = await fetch(
+    `https://itunes.apple.com/search?${parameters.toString()}`,
+  );
+  if (!response.ok) throw new Error("Music search is temporarily unavailable.");
+
+  const { results = [] } = await response.json();
+  return results.map((result) => {
+    const isArtist = entity === "musicArtist";
+    return {
+      id: `itunes-${isArtist ? "artist" : "song"}-${isArtist ? result.artistId : result.trackId}`,
+      type: isArtist ? "artist" : "song",
+      label: isArtist ? result.artistName : result.trackName,
+      artist: isArtist ? result.artistName : result.artistName,
+      genre: result.primaryGenreName || "",
+      image: result.artworkUrl100 || "",
+      sourceUrl: isArtist ? result.artistViewUrl : result.trackViewUrl,
+      niche: "",
+      subgenre: "",
+    };
+  });
+}
+
+async function searchSimilarExploreMusic(item, categories) {
+  const categoryFields = {
+    Artists: [item.artist],
+    Instruments: item.similarityTags?.instruments,
+    "Lyrical Content": item.similarityTags?.lyricalThemes,
+    Genre: [item.genre],
+    Mood: item.similarityTags?.moods,
+    "Production Style": item.similarityTags?.productionStyles,
+    Niche: [item.niche, item.subgenre],
+  };
+  const searches = categories.map(async (category) => {
+    const terms = (categoryFields[category] || []).filter(Boolean);
+    const query = (terms.length ? terms : [item.genre]).filter(Boolean).join(" ");
+    if (!query) return [];
+    const results = await searchExploreMusic(query, "song");
+    return results.map((result) => ({ ...result, matchCategory: category }));
+  });
+  const results = await Promise.all(searches);
+  const uniqueResults = new Map();
+  results.flat().forEach((result) => {
+    if (result.id !== item.id && !uniqueResults.has(result.id)) {
+      uniqueResults.set(result.id, result);
+    }
+  });
+  return [...uniqueResults.values()].slice(0, 24);
+}
+
+
+export {
+  formatTimeAgo,
+  formatTimeAgoOrDate,
+  stringToColour,
+  calculateDropdownPosition,
+  readUserCollections,
+  toggleUserCollectionItem,
+  searchExploreMusic,
+  searchSimilarExploreMusic,
+};

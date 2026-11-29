@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "./Icon";
 import { useDemoAuth } from "./DemoAuth";
-import { formatTimeAgo, formatTimeAgoOrDate } from "./Functions";
+import {
+  formatTimeAgo,
+  formatTimeAgoOrDate,
+  readUserCollections,
+  toggleUserCollectionItem,
+} from "./Functions";
 import { postsData, commentData } from "./mockdata/Communities";
 import "./cssfiles/post.css";
 
@@ -217,6 +222,14 @@ export default function Post() {
   );
 }
 function PostDiscussion({ post, communityId, storageKey, author }) {
+  const { session } = useDemoAuth();
+  const userId = session?.email || "guest";
+  const savedDiscussionId = `${communityId}:${post.id}`;
+  const [isSaved, setIsSaved] = useState(() =>
+    (readUserCollections(userId).savedDiscussions || []).some((entry) =>
+      typeof entry === "string" ? entry === savedDiscussionId : entry?.id === savedDiscussionId,
+    ),
+  );
   const [comments, setComments] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -320,6 +333,25 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
             <Icon name="chat" size={17} />
             {total} {total === 1 ? "reply" : "replies"}
           </span>
+          <button
+            type="button"
+            className="thread-secondary"
+            aria-label={`${isSaved ? "Remove" : "Save"} discussion ${post.name}`}
+            aria-pressed={isSaved}
+            onClick={() => {
+              toggleUserCollectionItem(userId, "savedDiscussions", savedDiscussionId, {
+                id: savedDiscussionId,
+                type: "discussion",
+                label: post.name,
+                communityId,
+                postId: String(post.id),
+              });
+              setIsSaved((value) => !value);
+            }}
+          >
+            <Icon name="bookmark" size={15} />
+            {isSaved ? "Saved" : "Save discussion"}
+          </button>
           <button
             type="button"
             className="thread-submit"

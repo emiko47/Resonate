@@ -16,7 +16,22 @@ const defaultUser = {
     ],
     genres: [
         genres[0]
-    ]
+    ],
+    collections: {
+        savedDiscussions: [],
+        savedReviews: [],
+        createdReviews: [],
+        savedMusic: [],
+        likedSongs: [],
+        savedGenres: [],
+        savedSubgenres: [],
+        savedNiches: [],
+        followedUsers: [],
+        followedArtists: [],
+        createdPosts: [],
+        createdEvents: [],
+        itemsById: {}
+    }
 }
 
 export { defaultUser };
