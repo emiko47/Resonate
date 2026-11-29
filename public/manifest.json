@@ -1,0 +1,16 @@
+{
+  "short_name": "Resonate",
+  "name": "Resonate \u2014 A Music Community",
+  "icons": [
+    {
+      "src": "assets/resonate-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#FF6A00",
+  "background_color": "#F8F4E6"
+}
