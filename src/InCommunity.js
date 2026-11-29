@@ -1,5 +1,4 @@
-import { useParams } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import "./cssfiles/incommunity.css";
 import "./cssfiles/commoncomponents.css";
 import { formatTimeAgo } from "./Functions";
@@ -11,8 +10,15 @@ import Icon from "./Icon";
 import { getJsonItem, communitiesStorageKey } from "./mockdata/MockDataStorage";
 import { countComments } from "./Post";
 
+function makePageNumbers(numbers) {
+  return numbers.map((pageNum) => (
+    <PageNumComponent pageNum={pageNum} />
+  ));
+}
+
 function Community() {
   const { communityId } = useParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
 
   const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
@@ -23,6 +29,8 @@ function Community() {
       </div>
     )
   }
+  const pageCount = Math.ceil(community.posts.length/20);
+  const page = Number(params.get("page") || "1");
 
   return (
     <div id="communityRoot">
@@ -47,20 +55,32 @@ function Community() {
         </div>
       </div>
       <div id="postsList">
-        {community.posts.map((p) => (
+        {community.posts.slice((page-1)*20, page*20).map((p) => (
           <PostComponent post={p} />
         ))}
       </div>
       <div id="postPageNumbers">
-        <button style={{ marginRight: "8px" }}>&lt;</button>
-        {[1, 2, 3, 4].map((pageNum) => (
-          <button>{pageNum}</button>
-        ))}
-        <span>...</span>
-        {[44, 45].map((pageNum) => (
-          <button>{pageNum}</button>
-        ))}
-        <button style={{ marginLeft: "8px" }}>&gt;</button>
+        <PageNumComponent pageNum={page-1} display={"<"} style={{ marginRight: "8px" }} />
+        {makePageNumbers([1])}
+        {(() => {switch (page) {
+          case 1: return makePageNumbers([2]);
+          case 2: return makePageNumbers([2, 3]);
+          case 3: return makePageNumbers([2, 3, 4]);
+          default: return <span>...</span>;
+        }})()}
+        {(() => {
+          if (pageCount <= 4) {
+            return null;
+          } else {
+            switch (page) {
+          case pageCount: return makePageNumbers([page-1, page]);
+          case pageCount-1: return makePageNumbers([page-1, page, page+1]);
+          case pageCount-2: return makePageNumbers([page-1, page, page+1, page+2]);
+          default: return page<=3
+            ? [<span>...</span>, makePageNumbers([pageCount])]
+            : [...makePageNumbers([page-1, page, page+1]), <span>...</span>, makePageNumbers([pageCount])];
+        }}})()}
+        <PageNumComponent pageNum={page+1} display={">"} style={{ marginLeft: "8px" }} />
       </div>
       <button
         id="createPostButton"
@@ -106,6 +126,28 @@ function PostComponent({ post }) {
       </div>
     </button>
   );
+}
+
+function PageNumComponent({ pageNum, display }) {
+  const { communityId } = useParams();
+  const [params, setParams] = useSearchParams();
+  const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
+  const pageCount = Math.ceil(community.posts.length/20);
+  const page = Number(params.get("page") || "1");
+  if (!display) {
+    if (pageNum <= 0 || pageNum > pageCount) {
+      return null;
+    }
+    display = pageNum;
+  }
+  return (
+    <button onClick={() => {
+      setParams((prev) => {
+        prev.set("page", pageNum);
+        return prev;
+      });
+    }} disabled={pageNum < 1 || pageNum > pageCount || pageNum === page}>{display}</button>
+  )
 }
 
 export default Community;
