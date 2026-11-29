@@ -19,54 +19,64 @@ const communitiesData = [
             {
                 id: 1,
                 name: "My thoughts about this song",
-                username: "Someone",
+                username: "jason",
                 body: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
                 time: Date.now()-10*60*1000,
                 comments: seedComments([
                     {
-                        username: "User 1",
+                        username: "rayanyyc",
                         text: "I agree!",
+                        time: Date.now()-9*60*1000,
                         comments: [
                             {
-                                username: "User 2",
+                                username: "sebastian-rap",
                                 text: "I don't",
+                                time: Date.now()-8*60*1000,
                                 comments: []
                             },
                             {
-                                username: "Someone",
+                                username: "jason",
                                 text: "Thanks!",
+                                time: Date.now()-8*60*1000,
                                 comments: []
                             }
                         ]
                     },
                     {
-                        username: "User 3",
+                        username: "charli",
                         text: "laboris nisi ut aliquip ex ea",
+                        time: Date.now()-9*60*1000,
                         comments: []
                     },
                     {
-                        username: "User 4",
+                        username: "tinu",
                         text: "laboris nisi ut aliquip ex ea",
+                        time: Date.now()-9*60*1000,
                         comments: [
                             {
-                                username: "User 5",
+                                username: "charli",
                                 text: "Lorem ipsum dolor sit amet",
+                                time: Date.now()-8*60*1000,
                                 comments: [
                                     {
-                                        username: "User 6",
+                                        username: "tinu",
                                         text: "consectetur adipiscing",
+                                        time: Date.now()-7*60*1000,
                                         comments: [
                                             {
-                                                username: "User 5",
+                                                username: "charli",
                                                 text: "Lorem ipsum dolor sit amet",
+                                                time: Date.now()-6*60*1000,
                                                 comments: [
                                                     {
-                                                        username: "User 6",
+                                                        username: "tinu",
                                                         text: "consectetur adipiscing",
+                                                        time: Date.now()-5*60*1000,
                                                         comments: [
                                                             {
-                                                                username: "User 8",
+                                                                username: "charli",
                                                                 text: "This is a longer reply. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident",
+                                                                time: Date.now()-6*60*1000,
                                                                 comments: []
                                                             }
                                                         ]
@@ -76,8 +86,9 @@ const communitiesData = [
                                         ]
                                     },
                                     {
-                                        username: "User 7",
+                                        username: "jason",
                                         text: "consectetur adipiscing",
+                                        time: Date.now()-7*60*1000,
                                         comments: []
                                     }
                                 ]
@@ -85,8 +96,9 @@ const communitiesData = [
                         ]
                     },
                     {
-                        username: "User 8",
+                        username: "sebastian-rap",
                         text: "This is a longer reply. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident",
+                        time: Date.now()-9*60*1000,
                         comments: []
                     },
                 ])
@@ -94,7 +106,7 @@ const communitiesData = [
             {
                 id: 2,
                 name: "What happened to that unreleased track?",
-                username: "Else",
+                username: "sebastian-rap",
                 body: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
                 time: Date.now()-30*60*1000,
                 comments: []

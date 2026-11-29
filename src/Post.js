@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import Icon from "./Icon";
 import { useDemoAuth } from "./DemoAuth";
 import { formatTimeAgo, formatTimeAgoOrDate } from "./Functions";
+import { User } from "./CommonComponents";
 import { getJsonItem, communitiesStorageKey, setJsonItem } from "./mockdata/MockDataStorage";
 import "./cssfiles/post.css";
 
@@ -102,26 +103,19 @@ function Discussion({
         aria-label={`Discussion by ${comment.username}`}
       >
         <header className="discussion-heading">
-          <span className="discussion-avatar" aria-hidden="true">
-            {comment.username.slice(0, 1).toUpperCase()}
+          <User username={comment.username} />
+          <span className="discussionHeaderInfo">
+            {formatTimeAgo(comment.time)}
+            {parent && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={`#comment-${parent.id}`}>
+                  Reply to {parent.username}
+                </a>
+              </>
+            )}
           </span>
-          <div className="discussion-author">
-            <strong>{comment.username}</strong>
-            <span>
-              {comment.createdAt
-                ? formatTimeAgo(comment.createdAt)
-                : "Sample discussion"}
-              {parent && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <a href={`#comment-${parent.id}`}>
-                    Reply to {parent.username}
-                  </a>
-                </>
-              )}
-            </span>
-          </div>
           <button
             type="button"
             className="discussion-toggle"
@@ -250,7 +244,7 @@ function PostDiscussion({ post, communityId, author }) {
       id: `reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       username: author,
       text,
-      createdAt: new Date().toISOString(),
+      time: Date.now(),
       comments: [],
     };
     setComments((previous) =>
@@ -285,10 +279,7 @@ function PostDiscussion({ post, communityId, author }) {
         </div>
         <h1>{post.name}</h1>
         <div className="post-author-line">
-          <span className="discussion-avatar">
-            <Icon name="user" size={16} />
-          </span>
-          <strong>{post.username}</strong>
+          <User username={post.username} />
           <span>· {formatTimeAgoOrDate(post.time)}</span>
         </div>
         <div

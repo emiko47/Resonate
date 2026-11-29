@@ -22,6 +22,7 @@ const genres = [
     "Alternative Rap",
     "Rap",
     "Freestyle Rap",
+    "Latin Rap",
     "Jazz",
     "Country",
     "Western"
