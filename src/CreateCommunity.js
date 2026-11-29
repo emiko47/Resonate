@@ -3,12 +3,13 @@ import { useNavigate } from "react-router-dom";
 import "./cssfiles/createcommunity.css";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
-import { genres as suggestedGenres } from "./mockdata/Genres";
-import { communitiesStorageKey, getJsonItem, setJsonItem } from "./mockdata/MockDataStorage";
+import { communitiesStorageKey, genresStorageKey, getJsonItem, setJsonItem } from "./mockdata/MockDataStorage";
+
 function CreateCommunity() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const allGenres = getJsonItem(genresStorageKey);
   const [genres, setGenres] = useState([]);
   const [customGenre, setCustomGenre] = useState("");
   const [error, setError] = useState("");
@@ -51,7 +52,30 @@ function CreateCommunity() {
           );
           return;
         }
-        navigate("/communities/example");
+        // create community
+        const communityData = {
+          id: slug,
+          name: name,
+          description: description,
+          tags: genres,
+          posts: []
+        }
+        const allCommunities = getJsonItem(communitiesStorageKey);
+        allCommunities.push(communityData);
+        setJsonItem(communitiesStorageKey, allCommunities);
+        // create missing genres
+        let newGenres = false;
+        for (let i=0; i<genres.length; i++) {
+          if (!allGenres.includes(genres[i])) {
+            newGenres = true;
+            allGenres.push(genres[i])
+          }
+        }
+        if (newGenres) {
+          setJsonItem(genresStorageKey, allGenres);
+        }
+        // go to community
+        navigate(`/communities/${slug}`);
       }}
     >
       <DiscardButton
@@ -101,7 +125,7 @@ function CreateCommunity() {
           <legend>What genres bring you together?</legend>
           <p>Choose a few genres so the right listeners can find you.</p>
           <div className="community-genre-options">
-            {[...new Set([...suggestedGenres, ...genres])].map((genre) => (
+            {[...new Set([...allGenres, ...genres])].map((genre) => (
               <button
                 key={genre}
                 type="button"
@@ -160,18 +184,7 @@ function CreateCommunity() {
         )}
         <div className="creation-actions">
           <div className="creation-primary-actions">
-            <button className="community-create-button" type="submit" onClick={() => {
-              const communityData = {
-                id: slug,
-                name: name,
-                description: description,
-                tags: genres,
-                posts: []
-              }
-              const allCommunities = getJsonItem(communitiesStorageKey);
-              allCommunities.push(communityData);
-              setJsonItem(communitiesStorageKey, allCommunities);
-            }}>
+            <button className="community-create-button" type="submit">
               <Icon name="plus" size={17} />
               Create Community
             </button>
