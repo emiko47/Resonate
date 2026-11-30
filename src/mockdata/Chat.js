@@ -24,6 +24,42 @@ const chats = [
             {direction: "in", message: "Abcd", time: Date.now()-3*60*60*1000},
             {direction: "out", message: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.", time: Date.now()-2*60*60*1000}
         ]
+    },
+    {
+        username: "Friend n",
+        messages: [
+            {direction: "in", message: "Abcd", time: Date.now()-3*60*60*1000},
+        ]
+    },
+    {
+        username: "Friend n",
+        messages: [
+            {direction: "in", message: "Abcd", time: Date.now()-3*60*60*1000},
+        ]
+    },
+    {
+        username: "Friend n",
+        messages: [
+            {direction: "in", message: "Abcd", time: Date.now()-3*60*60*1000},
+        ]
+    },
+    {
+        username: "Friend n",
+        messages: [
+            {direction: "in", message: "Abcd", time: Date.now()-3*60*60*1000},
+        ]
+    },
+    {
+        username: "Friend n",
+        messages: [
+            {direction: "in", message: "Abcd", time: Date.now()-3*60*60*1000},
+        ]
+    },
+    {
+        username: "Friend n",
+        messages: [
+            {direction: "in", message: "Abcd", time: Date.now()-3*60*60*1000},
+        ]
     }
 ]
 

@@ -1,17 +1,27 @@
-import BackButton from "./BackButton";
 import { useState } from "react";
 import "./cssfiles/chat.css";
 import { formatTimeAgo, formatTimeAgoOrDate } from "./Functions";
-
-import { chats } from "./mockdata/Chat";
+import { getJsonItem, setJsonItem, chatsStorageKey } from "./mockdata/MockDataStorage";
 
 
 function Chat() {
   const [chatIndex, updateChatIndex] = useState(0);
+  const [typedMessage, setTypedMessage] = useState("");
+
+  const chats = getJsonItem(chatsStorageKey);
+
+  function sendMessage() {
+    chats[chatIndex].messages.unshift({
+      direction: "out",
+      message: typedMessage,
+      time: Date.now()
+    });
+    setJsonItem(chatsStorageKey, chats);
+    setTypedMessage("");
+  }
 
   return (
     <div id="chatRoot">
-      <BackButton to="/" label="Back to home" className="grid-screen-back"/>
       <div id="chatLeft">
         <div id="chatList">
           {chats.map((chat, index) => {
@@ -33,22 +43,41 @@ function Chat() {
       </div>
       <div id="chatRight">
         <div id="chatMessages">
-          {chats[chatIndex].messages.map((message) => {
-            const messageStyle = {
-              alignSelf: message.direction === "in" ? "flex-start" : "flex-end",
-              alignItems: message.direction === "in" ? "flex-start" : "flex-end"
-            };
-            return (
-              <div class="chatMessage" style={messageStyle}>
-                <span>{formatTimeAgoOrDate(message.time)}</span>
-                <p>{message.message}</p>
-              </div>
-            )
-          })}
+          {(() => {
+            const messages = chats[chatIndex].messages;
+            const messagesRender = [];
+            for (let i=0; i<messages.length; i++) {
+              const message = messages[i];
+              const messageStyle = {
+                alignSelf: message.direction === "in" ? "flex-start" : "flex-end",
+                alignItems: message.direction === "in" ? "flex-start" : "flex-end"
+              };
+              messagesRender.push(
+                <div class="chatMessage" style={messageStyle}>
+                  <span>{formatTimeAgoOrDate(message.time)}</span>
+                  <p>{message.message}</p>
+                </div>
+              );
+              if (messages[i+1]?.direction !== message.direction) {
+                messagesRender.push(
+                  <span class="chatMessageSender" style={messageStyle}>
+                    {message.direction === "in" ? chats[chatIndex].username : "You"}
+                  </span>
+                );
+              }
+            }
+            return messagesRender;
+          })()}
         </div>
         <div id="messageReplyRow">
-          <input type="text" placeholder="Type your message" />
-          <button class="iconButton">
+          <input
+            type="text"
+            placeholder="Type your message"
+            value={typedMessage}
+            onChange={(event) => {setTypedMessage(event.target.value)}}
+            onKeyDown={(event) => {if (event.key === "Enter") {sendMessage();}}}
+          />
+          <button class="iconButton" onClick={sendMessage}>
             <img width="24" height="24" src="https://img.icons8.com/material-outlined/24/sent.png" alt="send message"/>
           </button>
         </div>

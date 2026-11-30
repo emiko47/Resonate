@@ -155,8 +155,7 @@ function Navbar() {
                         switch (notification.type) {
                           case "reply":
                             return <NavLink
-                                style={{ textDecoration: 'none' }}
-                                class="notificationLink"
+                                className="notificationLink"
                                 to={`/communities/${notification.communityId}/${notification.postId}#${notification.commentId}`}>
                               {`${notification.username} replied to your ${notification.type}`}
                             </NavLink>
