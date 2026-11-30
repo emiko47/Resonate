@@ -3,17 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import Icon from "./Icon";
 import { useDemoAuth } from "./DemoAuth";
 import { formatTimeAgo, formatTimeAgoOrDate } from "./Functions";
-import { postsData, commentData } from "./mockdata/Communities";
+import { User } from "./CommonComponents";
+import { getJsonItem, communitiesStorageKey, setJsonItem } from "./mockdata/MockDataStorage";
 import "./cssfiles/post.css";
 
-export function seedComments(comments, prefix = "sample") {
-  return comments.map((comment, index) => ({
-    ...comment,
-    id: `${prefix}-${index + 1}`,
-    createdAt: null,
-    comments: seedComments(comment.comments || [], `${prefix}-${index + 1}`),
-  }));
-}
 export function countComments(comments) {
   return comments.reduce(
     (total, comment) => total + 1 + countComments(comment.comments || []),
@@ -110,26 +103,19 @@ function Discussion({
         aria-label={`Discussion by ${comment.username}`}
       >
         <header className="discussion-heading">
-          <span className="discussion-avatar" aria-hidden="true">
-            {comment.username.slice(0, 1).toUpperCase()}
+          <User username={comment.username} />
+          <span className="discussionHeaderInfo">
+            {formatTimeAgo(comment.time)}
+            {parent && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={`#comment-${parent.id}`}>
+                  Reply to {parent.username}
+                </a>
+              </>
+            )}
           </span>
-          <div className="discussion-author">
-            <strong>{comment.username}</strong>
-            <span>
-              {comment.createdAt
-                ? formatTimeAgo(comment.createdAt)
-                : "Sample discussion"}
-              {parent && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <a href={`#comment-${parent.id}`}>
-                    Reply to {parent.username}
-                  </a>
-                </>
-              )}
-            </span>
-          </div>
           <button
             type="button"
             className="discussion-toggle"
@@ -202,28 +188,35 @@ function Discussion({
   );
 }
 export default function Post() {
-  const { postId = "1", communityId = "calgary-rap" } = useParams();
+  const { postId, communityId } = useParams();
   const { session } = useDemoAuth();
-  const post =
-    postsData.find((post) => String(post.id) === postId) || postsData[0];
+  const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
+  if (community === undefined) {
+    return (
+      <div>
+        Community {communityId} does not exist.
+      </div>
+    )
+  }
+  const post = community.posts.find((post) => String(post.id) === postId);
+  if (post === undefined) {
+    return (
+      <div>
+        Post {post} does not exist.
+      </div>
+    )
+  }
   return (
     <PostDiscussion
       key={`${communityId}/${postId}`}
       post={post}
       communityId={communityId}
-      storageKey={`resonate.discussions.v1.${encodeURIComponent(communityId)}.${encodeURIComponent(postId)}`}
       author={session?.displayname || "Guest listener"}
     />
   );
 }
-function PostDiscussion({ post, communityId, storageKey, author }) {
-  const [comments, setComments] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (Array.isArray(saved)) return saved;
-    } catch {}
-    return seedComments(commentData);
-  });
+function PostDiscussion({ post, communityId, author }) {
+  const [comments, setComments] = useState(post.comments);
   const [collapsed, setCollapsed] = useState(new Set());
   const [discussionOpen, setDiscussionOpen] = useState(true);
   const [postExpanded, setPostExpanded] = useState(false);
@@ -233,14 +226,11 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
   const [notice, setNotice] = useState("");
   const discussionHeading = useRef(null);
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(comments));
-    } catch {
-      setNotice(
-        "Browser storage is unavailable. Replies will last for this visit only.",
-      );
-    }
-  }, [comments, storageKey]);
+    const communities = getJsonItem(communitiesStorageKey);
+    communities.find(c => c.id === communityId).posts.find((p) => p.id === post.id).comments = comments;
+    console.log(communities);
+    setJsonItem(communitiesStorageKey, communities);
+  }, [comments, post, communityId]);
   function toggle(id) {
     setCollapsed((previous) => {
       const next = new Set(previous);
@@ -254,7 +244,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
       id: `reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       username: author,
       text,
-      createdAt: new Date().toISOString(),
+      time: Date.now(),
       comments: [],
     };
     setComments((previous) =>
@@ -289,10 +279,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
         </div>
         <h1>{post.name}</h1>
         <div className="post-author-line">
-          <span className="discussion-avatar">
-            <Icon name="user" size={16} />
-          </span>
-          <strong>{post.username}</strong>
+          <User username={post.username} />
           <span>· {formatTimeAgoOrDate(post.time)}</span>
         </div>
         <div

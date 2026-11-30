@@ -37,12 +37,33 @@
 
 .userButton {
     display: inline-flex;
-    padding: 0;
-    margin: 0;
+    align-items: center;
+    gap: 9px;
+    font-size: 11px;
+    color: var(--muted);
     background-color: transparent;
     border-color: transparent;
     align-items: center;
     cursor: pointer;
+}
+
+.userButton strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.userAvatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 31px;
+    height: 31px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    font-size: 12px;
+    color: #a4470d;
+    background: var(--orange-soft);
+    font-weight: 500;
 }
 
 .userDropdownOuter {
@@ -51,7 +72,6 @@
 }
 
 .userDropdownInner {
-    margin: 20px;
     padding: 4px;
     display: flex;
     flex-direction: column;

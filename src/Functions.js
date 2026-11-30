@@ -14,7 +14,7 @@ function formatTimeAgo(timestamp) {
 
 function formatTimeAgoOrDate(timestamp) {
   const ms = new Date() - new Date(timestamp);
-  if (false && Math.floor(ms / 86400000) === 0) {
+  if (Math.floor(ms / 86400000) === 0) {
     return formatTimeAgo(timestamp)
   } else {
     return new Date(timestamp).toLocaleDateString("en-CA", {year: 'numeric', month: 'long', day: 'numeric'});
