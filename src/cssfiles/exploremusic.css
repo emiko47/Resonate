@@ -313,7 +313,7 @@
     width: 75%;
 }
 
-.iconButton {
+.iconButtonEM {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -329,19 +329,19 @@
     flex-shrink: 0;
 }
 
-.iconButton:hover {
+.iconButtonEM:hover {
     background: #eeeeee;
 }
 
-.iconButton.isSaved {
+.iconButtonEM.isSaved {
     background: #e2eee6;
 }
 
-.iconButton.isSaved img {
+.iconButtonEM.isSaved img {
     filter: invert(32%) sepia(15%) saturate(1035%) hue-rotate(95deg) brightness(90%);
 }
 
-.iconButton img {
+.iconButtonEM img {
     display: block;
     width: 15px;
     height: 15px;

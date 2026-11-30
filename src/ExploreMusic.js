@@ -164,7 +164,7 @@ function SongTile({
       <div className="helpButtons">
         <div className="helpButtonLeft">
           <button
-            className={`iconButton ${saved ? "isSaved" : ""}`}
+            className={`iconButtonEM ${saved ? "isSaved" : ""}`}
             type="button"
             aria-label={`${saved ? removeLabel : actionLabel} ${title}`}
             aria-pressed={saved}
@@ -180,7 +180,7 @@ function SongTile({
 
         <div className="helpButtonRight">
           <button
-            className="iconButton"
+            className="iconButtonEM"
             type="button"
             aria-label={`Review ${title}`}
             title="Review song"
@@ -193,7 +193,7 @@ function SongTile({
           </button>
 
           <button
-            className="iconButton"
+            className="iconButtonEM"
             type="button"
             aria-label={`Share ${title}`}
             title="Share song"
@@ -207,7 +207,7 @@ function SongTile({
 
           {itemType === "song" && (
             <button
-              className="iconButton"
+              className="iconButtonEM"
               type="button"
               aria-label={`Find songs similar to ${title}`}
               title="Find similar songs"
