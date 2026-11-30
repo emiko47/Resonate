@@ -114,7 +114,11 @@ function Events() {
   const [confirmRsvp, setConfirmRsvp] = useState(false);
   const [notice, setNotice] = useState("");
   const [params, setParams] = useSearchParams();
-  const events = [...sampleEvents, ...created].sort((a, b) =>
+  const events = [...sampleEvents, ...created.map((event) =>
+    event.host === demoCreator.displayname && !event.hostFromLineup
+      ? { ...event, host: event.lineup?.join(", ") || "Host not specified" }
+      : event,
+  )].sort((a, b) =>
     `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`),
   );
   const selected = events.find((event) => event.id === params.get("event"));
@@ -184,7 +188,8 @@ function Events() {
       {
         ...form,
         id,
-        host: demoCreator.displayname,
+        host: form.lineup.join(", ") || "Host not specified",
+        hostFromLineup: true,
         attending: [],
         count: 0,
         match: null,
@@ -334,7 +339,7 @@ function Events() {
                   >
                     <h3>{event.title}</h3>
                   </button>
-                  <p>by {event.host}</p>
+                  <p>{event.host === "Host not specified" ? event.host : `by ${event.host}`}</p>
                   <p>{event.location}</p>
                   <p className="event-description">{event.description}</p>
                   <Tags genres={event.genres} />
@@ -450,7 +455,7 @@ function Events() {
       {selected && !editing && (
         <EventDialog title={selected.title} onClose={close}>
           <div className="event-detail">
-            <p className="event-muted">Hosted by {selected.host}</p>
+            <p className="event-muted">{selected.host === "Host not specified" ? selected.host : `Hosted by ${selected.host}`}</p>
             <Tags genres={selected.genres} />
             <div className="event-detail-facts">
               <div>
@@ -529,6 +534,22 @@ function Events() {
                 <a href={selected.ticketUrl} target="_blank" rel="noreferrer">
                   External Ticket Link ↗
                 </a>
+              )}
+              {created.some((event) => event.id === selected.id) && (
+                <DiscardButton
+                  label="Delete event"
+                  title="Delete this event?"
+                  description="This posted event will be permanently deleted from this browser. This cannot be undone."
+                  cancelLabel="Keep event"
+                  confirmLabel="Delete event"
+                  onDiscard={() => {
+                    setCreated((previous) => previous.filter((event) => event.id !== selected.id));
+                    setSaved((previous) => previous.filter((id) => id !== selected.id));
+                    setGoing((previous) => previous.filter((id) => id !== selected.id));
+                    close();
+                    setNotice("Event deleted.");
+                  }}
+                />
               )}
             </footer>
             <p className="event-muted">

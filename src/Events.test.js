@@ -147,6 +147,7 @@ test("publishing validates the location and adds a persistent event with RSVP", 
     ["Address", "123 Test Street"],
     ["Date", "2099-12-01"],
     ["Time (Calgary)", "20:00"],
+    [/Performing artists/, "Test Artist"],
   ]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
@@ -162,6 +163,7 @@ test("publishing validates the location and adds a persistent event with RSVP", 
   expect(
     within(dialog).getByRole("heading", { name: "My test show" }),
   ).toBeInTheDocument();
+  expect(within(dialog).getByText("Hosted by Test Artist")).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole("button", { name: "RSVP" }));
   const confirmation = screen.getByRole("dialog", { name: "Confirm your RSVP" });
   expect(confirmation).toHaveTextContent("does not guarantee a spot or ticket");
@@ -181,6 +183,24 @@ test("publishing validates the location and adds a persistent event with RSVP", 
   expect(
     JSON.parse(localStorage.getItem("resonate.events.v1.going")),
   ).toHaveLength(1);
+});
+
+test("posted events can be deleted after confirmation, including saved and RSVP references", () => {
+  const event = { id: "local-test", title: "Test event", description: "Test", host: "Sebastian Ferrer", lineup: ["Another Artist"], date: "2099-12-01", time: "20:00", location: "Venue", address: "Address", coordinates: [51, -114], genres: ["Jazz"], attending: [], count: 0, match: null };
+  localStorage.setItem("resonate.events.v1.created", JSON.stringify([event]));
+  localStorage.setItem("resonate.events.v1.saved", JSON.stringify([event.id]));
+  localStorage.setItem("resonate.events.v1.going", JSON.stringify([event.id]));
+  setup();
+  fireEvent.click(screen.getByRole("button", { name: "Test event" }));
+  expect(screen.getByText("Hosted by Another Artist")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Delete event" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Keep event" }));
+  expect(within(screen.getByRole("dialog")).getByRole("heading", { name: "Test event" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Delete event" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete event" }));
+  expect(screen.queryByRole("heading", { name: "Test event" })).not.toBeInTheDocument();
+  for (const key of ["created", "saved", "going"])
+    expect(JSON.parse(localStorage.getItem(`resonate.events.v1.${key}`))).toHaveLength(0);
 });
 
 test("address lookup places a pin and map selection fills the address", async () => {
