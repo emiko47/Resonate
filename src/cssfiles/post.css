@@ -221,7 +221,7 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.discussion-author > span {
+.discussionHeaderInfo {
   font-size: 9px;
   line-height: 1.6;
   color: var(--muted);

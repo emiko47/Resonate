@@ -169,9 +169,7 @@ function Navbar() {
           </NavLink>
           {session ? (
             <>
-              <span className="demo-session-badge">
-                Demo: {session.displayname}
-              </span>
+              <span className="demo-session-badge">{session.displayname}</span>
               <button
                 type="button"
                 className="demo-signout"
