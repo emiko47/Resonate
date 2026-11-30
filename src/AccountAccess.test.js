@@ -1,13 +1,26 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 global.TextEncoder = require("util").TextEncoder;
+Object.defineProperty(window, "crypto", {
+  value: require("crypto").webcrypto,
+  configurable: true,
+});
 jest.mock("react-router-dom", () => jest.requireActual("react-router"));
 const { MemoryRouter, Routes, Route } = require("react-router-dom");
 const AccountAccess = require("./AccountAccess").default;
 const { safeReturnPath } = require("./AccountAccess");
+const Profile = require("./Profile").default;
 const { DemoAuthProvider, useDemoAuth } = require("./DemoAuth");
-function DemoHome() {
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+function Home() {
   const { session, endDemoSession } = useDemoAuth();
   return (
     <>
@@ -18,79 +31,153 @@ function DemoHome() {
     </>
   );
 }
-function setup(path = "/signup") {
+function setup(path = "/signup?next=%2Fevents") {
   return render(
     <DemoAuthProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="signup" element={<AccountAccess signup />} />
           <Route path="login" element={<AccountAccess />} />
-          <Route path="events" element={<DemoHome />} />
-          <Route index element={<DemoHome />} />
+          <Route path="events" element={<Home />} />
+          <Route path="myprofile" element={<Profile />} />
+          <Route index element={<Home />} />
         </Routes>
       </MemoryRouter>
     </DemoAuthProvider>,
   );
 }
+function fill(name, value) {
+  fireEvent.change(screen.getByLabelText(name, { exact: true }), {
+    target: { value },
+  });
+}
+async function signup() {
+  fill("Display name", "Mira");
+  fill("Email", "mira@example.test");
+  fill("Password", "unique-password");
+  fill("Confirm password", "unique-password");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Create account", exact: true }),
+  );
+  await screen.findByRole("heading", { name: "Hello Mira" });
+}
 beforeEach(() => localStorage.clear());
-test("sign-up validates confirmation and stores a demo session without passwords", () => {
-  const view = setup("/signup?next=%2Fevents");
-  fireEvent.change(screen.getByLabelText("Display name"), {
-    target: { value: "Mira" },
-  });
-  fireEvent.change(screen.getByLabelText("Email"), {
-    target: { value: "mira@example.test" },
-  });
-  fireEvent.change(screen.getByLabelText("Password", { exact: true }), {
-    target: { value: "sample-password" },
-  });
-  fireEvent.change(screen.getByLabelText("Confirm password"), {
-    target: { value: "different-password" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Create demo account" }));
+test("registration validates confirmation, stores only a password verifier, and restores a session", async () => {
+  const view = setup();
+  fill("Password", "unique-password");
+  fill("Confirm password", "different-password");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Create account", exact: true }),
+  );
   expect(screen.getByRole("alert")).toHaveTextContent("passwords do not match");
-  fireEvent.change(screen.getByLabelText("Confirm password"), {
-    target: { value: "sample-password" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Create demo account" }));
-  expect(
-    screen.getByRole("heading", { name: "Hello Mira" }),
-  ).toBeInTheDocument();
-  const saved = localStorage.getItem("resonate.demo-session.v1");
-  expect(JSON.parse(saved)).toEqual({
-    displayname: "Mira",
-    email: "mira@example.test",
-    demo: true,
-  });
-  expect(saved).not.toContain("sample-password");
+  await signup();
+  const stored = localStorage.getItem("resonate.accounts.v1");
+  expect(stored).not.toContain("unique-password");
+  expect(JSON.parse(stored)[0].passwordHash).toHaveLength(64);
   view.unmount();
-  setup("/");
+  const restored = setup("/");
   expect(
     screen.getByRole("heading", { name: "Hello Mira" }),
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Log out" }));
-  expect(localStorage.getItem("resonate.demo-session.v1")).toBeNull();
+  expect(localStorage.getItem("resonate.session.v1")).toBeNull();
+  expect(localStorage.getItem("resonate.accounts.v1")).not.toBeNull();
+  restored.unmount();
 });
-test("login offers sign-up, reveals a sample password on request, and enters a demo session", () => {
-  setup("/login");
-  expect(
-    screen.getByRole("link", { name: "Create an account" }),
-  ).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Email"), {
-    target: { value: "rayan@example.test" },
-  });
-  fireEvent.change(screen.getByLabelText("Password", { exact: true }), {
-    target: { value: "sample-password" },
-  });
+test("login checks the saved password and uses the saved display name", async () => {
+  const view = setup();
+  await signup();
+  fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+  view.unmount();
+  setup("/login?next=%2Fevents");
+  expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
+  fill("Email", "MIRA@example.test");
+  fill("Password", "wrong-password");
   fireEvent.click(screen.getByRole("button", { name: "Show password" }));
   expect(screen.getByLabelText("Password", { exact: true })).toHaveAttribute(
     "type",
     "text",
   );
-  fireEvent.click(screen.getByRole("button", { name: "Log in to demo" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log in", exact: true }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Email or password is incorrect",
+  );
+  fill("Password", "unique-password");
+  fireEvent.click(screen.getByRole("button", { name: "Log in", exact: true }));
   expect(
-    screen.getByRole("heading", { name: "Hello rayan" }),
+    await screen.findByRole("heading", { name: "Hello Mira" }),
   ).toBeInTheDocument();
+});
+test("duplicate accounts are rejected without replacing an existing account", async () => {
+  const view = setup();
+  await signup();
+  view.unmount();
+  setup();
+  fill("Display name", "Someone else");
+  fill("Email", "MIRA@example.test");
+  fill("Password", "other-password");
+  fill("Confirm password", "other-password");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Create account", exact: true }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
+  expect(JSON.parse(localStorage.getItem("resonate.accounts.v1"))).toHaveLength(
+    1,
+  );
+});
+test("profile edits persist across reloads and discard restores saved details", async () => {
+  const signupView = setup();
+  await signup();
+  signupView.unmount();
+  const view = setup("/myprofile");
+  fill("Display name", "Mira K");
+  fill("Bio", "Always discovering new music.");
+  fill("City (optional)", "Calgary");
+  fireEvent.click(screen.getByRole("button", { name: "Jazz", exact: true }));
+  fill("Favourite artist 1", "Slowdive");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Save changes", exact: true }),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "profile has been saved",
+  );
+  view.unmount();
+  setup("/myprofile");
+  expect(screen.getByLabelText("Display name")).toHaveValue("Mira K");
+  expect(screen.getByLabelText("Bio")).toHaveValue(
+    "Always discovering new music.",
+  );
+  expect(screen.getByLabelText("Favourite artist 1")).toHaveValue("Slowdive");
+  expect(
+    screen.getByRole("button", { name: "Jazz", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  fill("Display name", "Unsaved name");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Discard changes", exact: true }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Keep editing", exact: true }),
+  );
+  expect(screen.getByLabelText("Display name")).toHaveValue("Unsaved name");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Discard changes", exact: true }),
+  );
+  fireEvent.click(
+    screen.getByRole("alertdialog").querySelector(".danger-button"),
+  );
+  expect(screen.getByLabelText("Display name")).toHaveValue("Mira K");
+});
+test("profile asks guests to log in and handles malformed local storage", () => {
+  localStorage.setItem("resonate.accounts.v1", "broken");
+  localStorage.setItem(
+    "resonate.session.v1",
+    JSON.stringify({ id: "missing" }),
+  );
+  setup("/myprofile");
+  expect(
+    screen.getByRole("link", { name: "Log in", exact: true }),
+  ).toHaveAttribute("href", "/login?next=%2Fmyprofile");
+  expect(screen.queryByLabelText("Display name")).not.toBeInTheDocument();
 });
 test("return destinations stay inside the app", () => {
   for (const target of [

@@ -2,18 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "./Icon";
 import { useDemoAuth } from "./DemoAuth";
-import { formatTimeAgo, formatTimeAgoOrDate } from "./Functions";
-import { postsData, commentData } from "./mockdata/Communities";
+import {
+  formatTimeAgo,
+  formatTimeAgoOrDate,
+  readUserCollections,
+  toggleUserCollectionItem,
+} from "./Functions";
+import { User } from "./CommonComponents";
+import { getJsonItem, communitiesStorageKey, setJsonItem } from "./mockdata/MockDataStorage";
 import "./cssfiles/post.css";
 
-export function seedComments(comments, prefix = "sample") {
-  return comments.map((comment, index) => ({
-    ...comment,
-    id: `${prefix}-${index + 1}`,
-    createdAt: null,
-    comments: seedComments(comment.comments || [], `${prefix}-${index + 1}`),
-  }));
-}
 export function countComments(comments) {
   return comments.reduce(
     (total, comment) => total + 1 + countComments(comment.comments || []),
@@ -29,6 +27,19 @@ function appendReply(comments, parentId, reply) {
           comments: appendReply(comment.comments, parentId, reply),
         },
   );
+}
+function seedComments(comments, prefix = "sample") {
+  return comments.map((comment, index) => {
+    const commentId = comment.id || `${prefix}-${index + 1}`;
+    return {
+      ...comment,
+      id: commentId,
+      comments: seedComments(
+        Array.isArray(comment.comments) ? comment.comments : [],
+        commentId,
+      ),
+    };
+  });
 }
 function ReplyComposer({ target, onSubmit, onCancel, autoFocus = false }) {
   const [text, setText] = useState("");
@@ -110,26 +121,19 @@ function Discussion({
         aria-label={`Discussion by ${comment.username}`}
       >
         <header className="discussion-heading">
-          <span className="discussion-avatar" aria-hidden="true">
-            {comment.username.slice(0, 1).toUpperCase()}
+          <User username={comment.username} />
+          <span className="discussionHeaderInfo">
+            {formatTimeAgo(comment.time)}
+            {parent && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={`#comment-${parent.id}`}>
+                  Reply to {parent.username}
+                </a>
+              </>
+            )}
           </span>
-          <div className="discussion-author">
-            <strong>{comment.username}</strong>
-            <span>
-              {comment.createdAt
-                ? formatTimeAgo(comment.createdAt)
-                : "Sample discussion"}
-              {parent && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <a href={`#comment-${parent.id}`}>
-                    Reply to {parent.username}
-                  </a>
-                </>
-              )}
-            </span>
-          </div>
           <button
             type="button"
             className="discussion-toggle"
@@ -202,21 +206,43 @@ function Discussion({
   );
 }
 export default function Post() {
-  const { postId = "1", communityId = "calgary-rap" } = useParams();
+  const { postId, communityId } = useParams();
   const { session } = useDemoAuth();
-  const post =
-    postsData.find((post) => String(post.id) === postId) || postsData[0];
+  const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
+  if (community === undefined) {
+    return (
+      <div>
+        Community {communityId} does not exist.
+      </div>
+    )
+  }
+  const post = community.posts.find((post) => String(post.id) === postId);
+  if (post === undefined) {
+    return (
+      <div>
+        Post {post} does not exist.
+      </div>
+    )
+  }
   return (
     <PostDiscussion
       key={`${communityId}/${postId}`}
       post={post}
       communityId={communityId}
-      storageKey={`resonate.discussions.v1.${encodeURIComponent(communityId)}.${encodeURIComponent(postId)}`}
       author={session?.displayname || "Guest listener"}
     />
   );
 }
 function PostDiscussion({ post, communityId, storageKey, author }) {
+  const { session } = useDemoAuth();
+  const userId = session?.email || "guest";
+  const savedDiscussionId = `${communityId}:${post.id}`;
+  const [isSaved, setIsSaved] = useState(() =>
+    (readUserCollections(userId).savedDiscussions || []).some((entry) =>
+      typeof entry === "string" ? entry === savedDiscussionId : entry?.id === savedDiscussionId,
+    ),
+  );
+  const commentData = Array.isArray(post.comments) ? post.comments : [];
   const [comments, setComments] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -233,14 +259,11 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
   const [notice, setNotice] = useState("");
   const discussionHeading = useRef(null);
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(comments));
-    } catch {
-      setNotice(
-        "Browser storage is unavailable. Replies will last for this visit only.",
-      );
-    }
-  }, [comments, storageKey]);
+    const communities = getJsonItem(communitiesStorageKey);
+    communities.find(c => c.id === communityId).posts.find((p) => p.id === post.id).comments = comments;
+    console.log(communities);
+    setJsonItem(communitiesStorageKey, communities);
+  }, [comments, post, communityId]);
   function toggle(id) {
     setCollapsed((previous) => {
       const next = new Set(previous);
@@ -254,7 +277,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
       id: `reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       username: author,
       text,
-      createdAt: new Date().toISOString(),
+      time: Date.now(),
       comments: [],
     };
     setComments((previous) =>
@@ -289,10 +312,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
         </div>
         <h1>{post.name}</h1>
         <div className="post-author-line">
-          <span className="discussion-avatar">
-            <Icon name="user" size={16} />
-          </span>
-          <strong>{post.username}</strong>
+          <User username={post.username} />
           <span>· {formatTimeAgoOrDate(post.time)}</span>
         </div>
         <div
@@ -320,6 +340,25 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
             <Icon name="chat" size={17} />
             {total} {total === 1 ? "reply" : "replies"}
           </span>
+          <button
+            type="button"
+            className="thread-secondary"
+            aria-label={`${isSaved ? "Remove" : "Save"} discussion ${post.name}`}
+            aria-pressed={isSaved}
+            onClick={() => {
+              toggleUserCollectionItem(userId, "savedDiscussions", savedDiscussionId, {
+                id: savedDiscussionId,
+                type: "discussion",
+                label: post.name,
+                communityId,
+                postId: String(post.id),
+              });
+              setIsSaved((value) => !value);
+            }}
+          >
+            <Icon name="bookmark" size={15} />
+            {isSaved ? "Saved" : "Save discussion"}
+          </button>
           <button
             type="button"
             className="thread-submit"

@@ -709,7 +709,7 @@ textarea {
   font-size: 12px;
 }
 .events-filters {
-  grid-template-columns: 1fr 140px;
+  grid-template-columns: minmax(0, 1fr) 140px;
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -794,6 +794,11 @@ textarea {
   border-color: #ffb57f;
   background: var(--orange-soft);
   color: #a63c00;
+}
+.event-actions button.event-rsvp-active[aria-pressed="true"] {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--ink);
 }
 .event-primary,
 .event-actions .event-primary {

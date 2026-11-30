@@ -2,10 +2,10 @@ import { useState, useRef, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import Select from 'react-select';
 import './cssfiles/commoncomponents.css';
+import Icon from "./Icon";
 import { stringToColour, calculateDropdownPosition } from './Functions';
 
-import { getJsonItem, genresStorageKey } from './mockdata/MockDataStorage';
-import { defaultUser } from './mockdata/Users';
+import { getJsonItem, genresStorageKey, usersStorageKey } from './mockdata/MockDataStorage';
 
 
 function TagComponent({name, removableCallback = undefined}) {
@@ -73,8 +73,7 @@ function TagList({names, editableCallback = undefined, creatable = false}) {
                 const index = unselectedNames.find(x => x.value === selectedName.value);
                 if (index !== -1) {
                   unselectedNames.splice(index, 1);
-                  names.push(selectedName.value);
-                  editableCallback(names);
+                  editableCallback([...names, selectedName.value]);
                   setUnselectedNames(unselectedNames);
                 }
               }
@@ -99,10 +98,15 @@ function TagList({names, editableCallback = undefined, creatable = false}) {
 }
 
 function UserInfo({username}) {
+  const user = getJsonItem(usersStorageKey).find(u => u.username === username);
+  if (user === undefined) {
+    console.error(`Could not find user ${username}`);
+    return undefined;
+  }
   return (
     <div>
       <div class="userDropdownHeaderRow">
-        <span>{defaultUser.displayname} · {defaultUser.location.shareText}</span>
+        <span>{user.displayname} · {user.location.shareText}</span>
         <div class="userDropdownMatchOuter">
           <div class="userDropdownMatchInner" />
           <span class="userDropdownMatchLabel">80%</span>
@@ -111,19 +115,23 @@ function UserInfo({username}) {
           <img class="iconButtonImg" width="18" height="18" src="https://img.icons8.com/material-rounded/24/plus-2-math--v1.png" alt="save user"/>
         </button>
       </div>
-      <p class="userDropdownBio">{defaultUser.bio}</p>
+      <p class="userDropdownBio">{user.bio}</p>
       <div class="userDropdownListsRow">
         <div class="userDropdownTagList">
-          <TagList names={defaultUser.genres} />
+          <TagList names={user.genres} />
         </div>
-        <div>
-          <span>You should check out:</span>
-          <ol>
-            {defaultUser.topArists.map((artist) => (
-              <li>{artist}</li>
-            ))}
-          </ol>
-        </div>
+        {
+          user.topArists.length !== 0
+          ? <div>
+              <span>You should check out:</span>
+              <ol>
+                {user.topArists.map((artist) => (
+                  <li>{artist}</li>
+                ))}
+              </ol>
+            </div>
+          : null
+        }
       </div>
     </div>
   )
@@ -136,13 +144,18 @@ function User({username}) {
     top: "0px"
   });
   return (
-    <span class="userButton" onMouseEnter={(event) => {
-      const newPosition = calculateDropdownPosition(event);
-      setDropdownPosition(newPosition);
-      setDropdownIsVisible(true);
+    <span class="userButton" onClick={(event) => {
+      if (!dropdownIsVisible) {
+        event.stopPropagation();
+        const newPosition = calculateDropdownPosition(event);
+        setDropdownPosition(newPosition);
+        setDropdownIsVisible(true);
+      }
     }}>
-      <img width="16" height="16" src="https://img.icons8.com/fluency-systems-regular/48/user-male-circle--v1.png" alt="user"/>
-      {username}
+      <span className="userAvatar">
+        <Icon name="user" size={16} />
+      </span>
+      <strong>{username}</strong>
       {dropdownIsVisible && ReactDOM.createPortal(
         <div class="userDropdownOuter" style={dropdownPosition} onMouseLeave={(event) => {
           setDropdownIsVisible(false);
