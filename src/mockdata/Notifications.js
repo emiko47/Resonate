@@ -1,7 +1,33 @@
 const notificationsData = [
-    "User replied to your post",
-    "User replied to your comment",
-    "User replied to your comment"
+    {
+        type: "reply",
+        username: "tinu",
+        replyTo: "post",
+        communityId: "calgary-rap",
+        postId: "1",
+        commentId: "comment-sample-3-1"
+    },
+    {
+        type: "reply",
+        username: "tinu",
+        replyTo: "comment",
+        communityId: "calgary-rap",
+        postId: "1",
+        commentId: "comment-sample-3-1"
+    },
+    {
+        type: "reply",
+        username: "tinu",
+        replyTo: "comment",
+        communityId: "calgary-rap",
+        postId: "1",
+        commentId: "comment-sample-3-1"
+    },
+    {
+        type: "message",
+        username: "tinu",
+        count: 2
+    }
 ];
 
 export { notificationsData };

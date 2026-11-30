@@ -9,7 +9,7 @@ import { useState, useRef, useEffect } from "react";
 import Icon from "./Icon";
 import { useDemoAuth } from "./DemoAuth";
 import "./cssfiles/navbar.css";
-import { notificationsData } from "./mockdata/Notifications";
+import { getJsonItem, notificationsStorageKey } from "./mockdata/MockDataStorage";
 
 const navigation = [
   { to: "/", label: "Home", icon: "home", end: true },
@@ -53,6 +53,7 @@ function Navbar() {
       return false;
     }
   });
+  const notifications = getJsonItem(notificationsStorageKey);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationRef = useRef(null);
   const notificationButton = useRef(null);
@@ -146,11 +147,25 @@ function Navbar() {
             {notificationsOpen && (
               <section id="notificationDropdown" aria-label="Notifications">
                 <h2>Notifications</h2>
-                {notificationsData.length ? (
-                  notificationsData.map((notification, index) => (
+                {notifications.length ? (
+                  notifications.map((notification, index) => (
                     <p key={index}>
                       <Icon name="chat" size={17} />
-                      {notification}
+                      {(() => {
+                        switch (notification.type) {
+                          case "reply":
+                            return <NavLink
+                                style={{ textDecoration: 'none' }}
+                                class="notificationLink"
+                                to={`/communities/${notification.communityId}/${notification.postId}#${notification.commentId}`}>
+                              {`${notification.username} replied to your ${notification.type}`}
+                            </NavLink>
+                          case "message":
+                            return "todo";
+                          default:
+                            return null;
+                        }
+                      })()}
                     </p>
                   ))
                 ) : (
