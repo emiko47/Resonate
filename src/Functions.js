@@ -53,6 +53,52 @@ function calculateDropdownPosition(event) {
 
 
 const collectionStoragePrefix = "resonate.collections.v1";
+const exploreProgressPrefix = "resonate.exploreMusic.progress.v1";
+const exploreReviewsKey = "resonate.exploreMusic.reviews.v1";
+
+function readStoredObject(key) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return saved && typeof saved === "object" && !Array.isArray(saved)
+      ? saved
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function readExploreProgress(userId = "guest") {
+  return readStoredObject(
+    `${exploreProgressPrefix}.${encodeURIComponent(userId)}`,
+  );
+}
+
+function writeExploreProgress(userId = "guest", progress = {}) {
+  try {
+    localStorage.setItem(
+      `${exploreProgressPrefix}.${encodeURIComponent(userId)}`,
+      JSON.stringify(progress),
+    );
+  } catch {}
+}
+
+function readItemReviews(itemId) {
+  const reviews = readStoredObject(exploreReviewsKey)[itemId];
+  return Array.isArray(reviews) ? reviews : [];
+}
+
+function addItemReview(itemId, review) {
+  const allReviews = readStoredObject(exploreReviewsKey);
+  const itemReviews = Array.isArray(allReviews[itemId]) ? allReviews[itemId] : [];
+  const nextItemReviews = [...itemReviews, review];
+  try {
+    localStorage.setItem(
+      exploreReviewsKey,
+      JSON.stringify({ ...allReviews, [itemId]: nextItemReviews }),
+    );
+  } catch {}
+  return nextItemReviews;
+}
 
 function readUserCollections(userId = "guest") {
   try {
@@ -125,6 +171,8 @@ async function searchExploreMusic(query, type = "all") {
       artist: isArtist ? result.artistName : result.artistName,
       genre: result.primaryGenreName || "",
       image: result.artworkUrl100 || "",
+      album: result.collectionName || "",
+      releaseDate: result.releaseDate || "",
       sourceUrl: isArtist ? result.artistViewUrl : result.trackViewUrl,
       niche: "",
       subgenre: "",
@@ -165,6 +213,10 @@ export {
   formatTimeAgoOrDate,
   stringToColour,
   calculateDropdownPosition,
+  readExploreProgress,
+  writeExploreProgress,
+  readItemReviews,
+  addItemReview,
   readUserCollections,
   toggleUserCollectionItem,
   searchExploreMusic,

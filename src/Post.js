@@ -28,6 +28,19 @@ function appendReply(comments, parentId, reply) {
         },
   );
 }
+function seedComments(comments, prefix = "sample") {
+  return comments.map((comment, index) => {
+    const commentId = comment.id || `${prefix}-${index + 1}`;
+    return {
+      ...comment,
+      id: commentId,
+      comments: seedComments(
+        Array.isArray(comment.comments) ? comment.comments : [],
+        commentId,
+      ),
+    };
+  });
+}
 function ReplyComposer({ target, onSubmit, onCancel, autoFocus = false }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -229,6 +242,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
       typeof entry === "string" ? entry === savedDiscussionId : entry?.id === savedDiscussionId,
     ),
   );
+  const commentData = Array.isArray(post.comments) ? post.comments : [];
   const [comments, setComments] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));

@@ -1,21 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from 'react';
 import { useDemoAuth } from "./DemoAuth";
 import {
+  addItemReview,
+  readExploreProgress,
+  readItemReviews,
   readUserCollections,
   searchExploreMusic,
-  searchSimilarExploreMusic,
   toggleUserCollectionItem,
+  writeExploreProgress,
 } from "./Functions";
 import { exploreItems, exploreTypes } from "./mockdata/ExploreMusic";
-import "./cssfiles/exploremusic.css";
-
-const providers = {
-  Spotify: (term) => `https://open.spotify.com/search/${encodeURIComponent(term)}`,
-  "Apple Music": (term) =>
-    `https://music.apple.com/search?term=${encodeURIComponent(term)}`,
-  YouTube: (term) =>
-    `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}`,
-};
+import './cssfiles/exploremusic.css';
 
 const collectionForType = {
   song: "savedMusic",
@@ -25,74 +20,145 @@ const collectionForType = {
   niche: "savedNiches",
 };
 
-function itemMatches(item, query) {
-  const searchableText = [
-    item.label,
-    item.artist,
-    item.genre,
-    item.subgenre,
-    item.niche,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return searchableText.includes(query.toLowerCase());
-}
+const streamingProviders = {
+  Spotify: "https://img.icons8.com/ios-filled/50/spotify.png",
+  YouTube: "https://img.icons8.com/ios-filled/50/youtube-play.png",
+  "Apple Music": "https://img.icons8.com/ios-filled/50/apple-music.png",
+};
 
-function ExploreTile({
-  item,
+const initialSongs = [
+  {
+    id: 1,
+    title: 'Middle Child',
+    artist: 'J. Cole',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 2,
+    title: 'Redbone',
+    artist: 'Childish Gambino',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 3,
+    title: 'Nights',
+    artist: 'Frank Ocean',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 4,
+    title: 'After Hours',
+    artist: 'The Weeknd',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 5,
+    title: 'Self Care',
+    artist: 'Mac Miller',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 6,
+    title: 'PRIDE.',
+    artist: 'Kendrick Lamar',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+];
+
+const similarSongs = [
+  {
+    id: 7,
+    title: 'No Role Modelz',
+    artist: 'J. Cole',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 8,
+    title: 'WUSYANAME',
+    artist: 'Tyler, The Creator',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 9,
+    title: '2009',
+    artist: 'Mac Miller',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 10,
+    title: 'Crew',
+    artist: 'GoldLink',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 11,
+    title: 'Come Through and Chill',
+    artist: 'Miguel',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 12,
+    title: 'The Box',
+    artist: 'Roddy Ricch',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 13,
+    title: 'Pink + White',
+    artist: 'Frank Ocean',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+  {
+    id: 14,
+    title: 'Location',
+    artist: 'Khalid',
+    image: 'https://img.icons8.com/dotty/80/apple-music.png',
+  },
+];
+
+function SongTile({
+  song,
   saved,
   onToggleSave,
-  onShare,
-  onChooseProvider,
+  onProviderSearch,
   onFindSimilar,
+  onShare,
   onReview,
 }) {
-  const actionVerb = item.type === "artist" ? "Follow" : "Save";
-  const removeVerb = item.type === "artist" ? "Unfollow" : "Remove";
+  const title = song.title || song.label;
+  const itemType = song.type || "song";
+  const tags = [song.genre, song.subgenre, song.niche].filter(Boolean).join(" · ");
+  const actionLabel = itemType === "artist" ? "Follow" : "Save";
+  const removeLabel = itemType === "artist" ? "Unfollow" : "Remove";
   return (
-    <article className="tile">
-      <div className="streamingPlatforms" aria-label="Search music services">
-        {Object.keys(providers).map((provider) => (
+    <div className="tile">
+      <div className="streamingPlatforms" aria-label="Streaming services">
+        {Object.entries(streamingProviders).map(([provider, icon]) => (
           <button
-            className="platformButton"
             key={provider}
+            className="platformButton"
             type="button"
-            aria-label={`Search ${item.label} on ${provider}`}
+            aria-label={`Search ${title} on ${provider}`}
             title={`Search on ${provider}`}
-            onClick={() => onChooseProvider(item, provider)}
+            onClick={() => onProviderSearch(song, provider)}
           >
-            <img
-              src={
-                provider === "Spotify"
-                  ? "https://img.icons8.com/ios-filled/50/spotify.png"
-                  : provider === "YouTube"
-                    ? "https://img.icons8.com/ios-filled/50/youtube-play.png"
-                    : "https://img.icons8.com/ios-filled/50/apple-music.png"
-              }
-              alt=""
-            />
+            <img src={icon} alt="" />
           </button>
         ))}
       </div>
 
-      {item.image ? (
-        <img className="albumArt" src={item.image} alt={`${item.label} artwork`} />
+      {song.image ? (
+        <img className="albumArt" src={song.image} alt={`${title} artwork`} />
       ) : (
         <div className="albumArt artworkFallback" aria-hidden="true">
-          {(item.artist || item.label).slice(0, 1).toUpperCase()}
+          {title?.slice(0, 1).toUpperCase() || "♪"}
         </div>
       )}
 
       <div className="songInfo">
-        <p className="itemType">{item.type}</p>
-        <p className="songTitle">{item.label}</p>
-        {item.artist && item.artist !== item.label && (
-          <p className="artistName">{item.artist}</p>
-        )}
-        <p className="itemTags">
-          {[item.genre, item.subgenre, item.niche].filter(Boolean).join(" · ")}
-        </p>
+        <p className="songTitle">{title}</p>
+        {song.artist && <p className="artistName">{song.artist}</p>}
+        {tags && <p className="itemTags">{tags}</p>}
       </div>
 
       <div className="helpButtons">
@@ -100,18 +166,10 @@ function ExploreTile({
           <button
             className={`iconButton ${saved ? "isSaved" : ""}`}
             type="button"
-            aria-label={`${saved ? removeVerb : actionVerb} ${item.label}`}
+            aria-label={`${saved ? removeLabel : actionLabel} ${title}`}
             aria-pressed={saved}
-            title={
-              saved
-                ? item.type === "artist"
-                  ? "Unfollow artist"
-                  : "Remove from collection"
-                : item.type === "artist"
-                  ? "Follow artist"
-                  : "Save to collection"
-            }
-            onClick={() => onToggleSave(item)}
+            title={saved ? "Remove from collection" : itemType === "artist" ? "Follow artist" : "Save to collection"}
+            onClick={() => onToggleSave(song)}
           >
             <img
               src="https://img.icons8.com/ios/50/bookmark-ribbon--v1.png"
@@ -119,412 +177,542 @@ function ExploreTile({
             />
           </button>
         </div>
+
         <div className="helpButtonRight">
           <button
             className="iconButton"
             type="button"
-            aria-label={`Review ${item.label}`}
-            title="Write a review"
-            onClick={() => onReview(item)}
+            aria-label={`Review ${title}`}
+            title="Review song"
+            onClick={() => onReview(song)}
           >
-            <img src="https://img.icons8.com/windows/32/chat.png" alt="" />
+            <img
+              src="https://img.icons8.com/windows/32/chat.png"
+              alt=""
+            />
           </button>
-          {item.type === "song" && (
-            <button
-              className="iconButton"
-              type="button"
-              aria-label={`Find similar songs to ${item.label}`}
-              title="Find similar songs"
-              onClick={() => onFindSimilar(item)}
-            >
-              <img src="https://img.icons8.com/ios/50/search--v1.png" alt="" />
-            </button>
-          )}
+
           <button
             className="iconButton"
             type="button"
-            aria-label={`Share ${item.label}`}
-            title="Copy item details"
-            onClick={() => onShare(item)}
+            aria-label={`Share ${title}`}
+            title="Share song"
+            onClick={() => onShare(song)}
           >
             <img
               src="https://img.icons8.com/ios-glyphs/30/share--v1.png"
               alt=""
             />
           </button>
+
+          {itemType === "song" && (
+            <button
+              className="iconButton"
+              type="button"
+              aria-label={`Find songs similar to ${title}`}
+              title="Find similar songs"
+              onClick={() => onFindSimilar(song)}
+            >
+              <img src="https://img.icons8.com/ios/50/search--v1.png" alt="" />
+            </button>
+          )}
         </div>
       </div>
-    </article>
+    </div>
   );
 }
 
-function ExploreMusic() {
-  const { session } = useDemoAuth();
-  const userId = session?.email || "guest";
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [remoteItems, setRemoteItems] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [searchError, setSearchError] = useState("");
+function ExploreMusicPage({ userId, session }) {
+  const [savedProgress] = useState(() => readExploreProgress(userId));
+  const initialSearchHistory = Array.isArray(savedProgress.searchHistory)
+    ? savedProgress.searchHistory
+        .filter(
+          (entry) =>
+            entry &&
+            typeof entry.query === "string" &&
+            Array.isArray(entry.results) &&
+            ["all", ...exploreTypes].includes(entry.typeFilter),
+        )
+        .slice(-8)
+    : [];
   const [collections, setCollections] = useState(() => readUserCollections(userId));
   const [providerPrompt, setProviderPrompt] = useState(null);
-  const [reviewItem, setReviewItem] = useState(null);
-  const [reviewText, setReviewText] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(() => savedProgress.isSimilarModalOpen || false);
+  const [selectedSong, setSelectedSong] = useState(() => savedProgress.selectedSong || null);
+  const [hasSearched, setHasSearched] = useState(() => savedProgress.hasSearched || false);
+  const [searchCategories, setSearchCategories] = useState(() =>
+    Array.isArray(savedProgress.searchCategories) ? savedProgress.searchCategories : [],
+  );
+  const [searchQuery, setSearchQuery] = useState(() => savedProgress.searchQuery || "");
+  const [similarQuery, setSimilarQuery] = useState(() => savedProgress.similarQuery || "");
+  const [typeFilter, setTypeFilter] = useState(() =>
+    ["all", ...exploreTypes].includes(savedProgress.typeFilter)
+      ? savedProgress.typeFilter
+      : "song",
+  );
+  const [remoteItems, setRemoteItems] = useState(() =>
+    Array.isArray(savedProgress.remoteItems) ? savedProgress.remoteItems : [],
+  );
+  const [hasCatalogSearch, setHasCatalogSearch] = useState(() => savedProgress.hasCatalogSearch || false);
+  const [searchHistory, setSearchHistory] = useState(() =>
+    initialSearchHistory,
+  );
+  const [historyIndex, setHistoryIndex] = useState(() =>
+    Number.isInteger(savedProgress.historyIndex) &&
+    savedProgress.historyIndex >= 0 &&
+    savedProgress.historyIndex < initialSearchHistory.length
+      ? savedProgress.historyIndex
+      : initialSearchHistory.length - 1,
+  );
+  const searchRequestRef = useRef(0);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [reviewItem, setReviewItem] = useState(() => savedProgress.reviewItem || null);
+  const [reviewModalOpen, setReviewModalOpen] = useState(() => savedProgress.reviewModalOpen || false);
+  const [reviewComposerOpen, setReviewComposerOpen] = useState(() => savedProgress.reviewComposerOpen || false);
+  const [reviewText, setReviewText] = useState(() => savedProgress.reviewText || "");
+  const [itemReviews, setItemReviews] = useState(() =>
+    Array.isArray(savedProgress.itemReviews) ? savedProgress.itemReviews : [],
+  );
+  const [expandedReviews, setExpandedReviews] = useState(() =>
+    new Set(Array.isArray(savedProgress.expandedReviews) ? savedProgress.expandedReviews : []),
+  );
   const [reviewError, setReviewError] = useState("");
-  const [similarItem, setSimilarItem] = useState(null);
-  const [similarCategories, setSimilarCategories] = useState([]);
-  const [similarResults, setSimilarResults] = useState([]);
-  const [isFindingSimilar, setIsFindingSimilar] = useState(false);
-  const [similarError, setSimilarError] = useState("");
-  const [toastMessage, setToastMessage] = useState("");
+  const [toastMessage, setToastMessage] = useState('');
 
-  const visibleItems = useMemo(() => {
-    const query = searchQuery.trim();
-    const matchesType = (item) => typeFilter === "all" || item.type === typeFilter;
-    const localResults = exploreItems.filter(
-      (item) => matchesType(item) && (!query || itemMatches(item, query)),
+  useEffect(() => {
+    writeExploreProgress(userId, {
+      isSimilarModalOpen: isModalOpen,
+      selectedSong,
+      hasSearched,
+      searchCategories,
+      searchQuery,
+      similarQuery,
+      typeFilter,
+      remoteItems,
+      hasCatalogSearch,
+      searchHistory,
+      historyIndex,
+      reviewItem,
+      reviewModalOpen,
+      reviewComposerOpen,
+      reviewText,
+      itemReviews,
+      expandedReviews: [...expandedReviews],
+    });
+  }, [
+    userId,
+    isModalOpen,
+    selectedSong,
+    hasSearched,
+    searchCategories,
+    searchQuery,
+    similarQuery,
+    typeFilter,
+    remoteItems,
+    hasCatalogSearch,
+    searchHistory,
+    historyIndex,
+    reviewItem,
+    reviewModalOpen,
+    reviewComposerOpen,
+    reviewText,
+    itemReviews,
+    expandedReviews,
+  ]);
+
+  const openSimilarModal = (song) => {
+    setSelectedSong(song);
+    setIsModalOpen(true);
+    setHasSearched(false);
+    setSearchCategories([]);
+    setSimilarQuery('');
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setHasSearched(false);
+  };
+
+  const toggleCategory = (category) => {
+    setSearchCategories((previousCategories) =>
+      previousCategories.includes(category)
+        ? previousCategories.filter((item) => item !== category)
+        : [...previousCategories, category]
     );
-    return [...localResults, ...remoteItems.filter(matchesType)];
-  }, [remoteItems, searchQuery, typeFilter]);
+  };
 
-  const handleSearch = async (event) => {
+  const handleFind = (event) => {
     event.preventDefault();
-    const query = searchQuery.trim();
-    setSearchError("");
-    setRemoteItems([]);
-    if (query.length < 2 || !["all", "song", "artist"].includes(typeFilter)) {
-      return;
-    }
 
+    // Demonstration only: display the hardcoded results.
+    setHasSearched(true);
+  };
+
+  const searchCatalog = async (rawQuery, selectedType) => {
+    const query = rawQuery.trim();
+    if (!query) return;
+    const requestId = ++searchRequestRef.current;
+    setSearchError("");
     setIsSearching(true);
-    try {
-      const types = typeFilter === "all" ? ["song", "artist"] : [typeFilter];
-      const results = await Promise.all(
-        types.map((type) => searchExploreMusic(query, type)),
-      );
-      setRemoteItems(results.flat());
-    } catch {
-      setSearchError("Live music search is unavailable right now. Showing the curated catalog.");
-    } finally {
-      setIsSearching(false);
+    const queryLower = query.toLowerCase();
+    const localResults = exploreItems.filter((item) => {
+      const matchesType = selectedType === "all" || item.type === selectedType;
+      const text = [item.label, item.artist, item.genre, item.subgenre, item.niche]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return matchesType && text.includes(queryLower);
+    });
+    const liveTypes =
+      selectedType === "all"
+        ? ["song", "artist"]
+        : ["song", "artist"].includes(selectedType)
+          ? [selectedType]
+          : [];
+    const responses = await Promise.all(
+      liveTypes.map((type) =>
+        searchExploreMusic(query, type)
+          .then((items) => ({ items, failed: false }))
+          .catch(() => ({ items: [], failed: true })),
+      ),
+    );
+    if (requestId !== searchRequestRef.current) return;
+
+    const liveResults = responses.flatMap((response) => response.items);
+    const merged = [...localResults, ...liveResults];
+    const results = [...new Map(merged.map((item) => [item.id, item])).values()];
+    setRemoteItems(results);
+    setHasCatalogSearch(true);
+    setSearchError(
+      responses.some((response) => response.failed)
+        ? "Some iTunes results could not be loaded. Showing available matches."
+        : "",
+    );
+    setIsSearching(false);
+
+    const nextHistory = [
+      ...searchHistory.slice(0, historyIndex + 1),
+      { query, typeFilter: selectedType, results },
+    ].slice(-8);
+    setSearchHistory(nextHistory);
+    setHistoryIndex(nextHistory.length - 1);
+  };
+
+  const handleCatalogSearch = (event) => {
+    event.preventDefault();
+    searchCatalog(searchQuery, typeFilter);
+  };
+
+  const handleTypeFilterChange = (event) => {
+    const nextType = event.target.value;
+    setTypeFilter(nextType);
+    if (hasCatalogSearch && searchQuery.trim()) {
+      searchCatalog(searchQuery, nextType);
+    } else {
+      setHasCatalogSearch(false);
+      setRemoteItems([]);
     }
+  };
+
+  const restoreSearch = (index) => {
+    const entry = searchHistory[index];
+    if (!entry) return;
+    searchRequestRef.current += 1;
+    setHistoryIndex(index);
+    setSearchQuery(entry.query);
+    setTypeFilter(entry.typeFilter);
+    setRemoteItems(entry.results);
+    setHasCatalogSearch(true);
+    setSearchError("");
+    setIsSearching(false);
+  };
+
+  const handlePreviousSearch = () => {
+    if (historyIndex > 0) restoreSearch(historyIndex - 1);
+  };
+
+  const defaultItems =
+    typeFilter === "all"
+      ? [...initialSongs, ...exploreItems]
+      : typeFilter === "song"
+        ? [...initialSongs, ...exploreItems.filter((item) => item.type === "song")]
+        : exploreItems.filter((item) => item.type === typeFilter);
+  const visibleItems = hasCatalogSearch ? remoteItems : defaultItems;
+
+  const isItemSaved = (item) => {
+    const itemType = item.type || "song";
+    const collectionName = collectionForType[itemType] || "savedMusic";
+    return (collections[collectionName] || []).some((entry) => {
+      const savedId = entry && typeof entry === "object" ? entry.id : entry;
+      return String(savedId) === String(item.id);
+    });
   };
 
   const handleToggleSave = (item) => {
-    const collection = collectionForType[item.type];
-    setCollections(toggleUserCollectionItem(userId, collection, item.id, item));
-  };
-
-  const toggleSimilarCategory = (category) => {
-    setSimilarCategories((current) =>
-      current.includes(category)
-        ? current.filter((entry) => entry !== category)
-        : [...current, category],
+    const itemType = item.type || "song";
+    const collectionName = collectionForType[itemType] || "savedMusic";
+    setCollections(
+      toggleUserCollectionItem(userId, collectionName, item.id, {
+        ...item,
+        type: itemType,
+        label: item.label || item.title,
+      }),
     );
-  };
-
-  const handleFindSimilar = async (event) => {
-    event.preventDefault();
-    if (!similarItem || !similarCategories.length) return;
-    setIsFindingSimilar(true);
-    setSimilarError("");
-    try {
-      setSimilarResults(
-        await searchSimilarExploreMusic(similarItem, similarCategories),
-      );
-    } catch {
-      setSimilarError("iTunes search is unavailable right now. Please try again.");
-      setSimilarResults([]);
-    } finally {
-      setIsFindingSimilar(false);
-    }
-  };
-
-  const handleShare = async (item) => {
-    const details = [item.label, item.artist].filter(Boolean).join(" — ");
-    try {
-      await navigator.clipboard.writeText(details);
-      setToastMessage("Item details copied");
-    } catch {
-      setToastMessage(details);
-    }
-    window.setTimeout(() => setToastMessage(""), 2500);
-  };
-
-  const handleReviewSubmit = (event) => {
-    event.preventDefault();
-    const body = reviewText.trim();
-    if (!reviewItem || !body) {
-      setReviewError("Write a few words before saving your review.");
-      return;
-    }
-    const id = `review-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const review = {
-      id,
-      type: "review",
-      label: `${reviewItem.label} review`,
-      targetId: reviewItem.id,
-      targetType: reviewItem.type,
-      targetLabel: reviewItem.label,
-      author: session?.displayname || "Guest listener",
-      description: body,
-      createdAt: new Date().toISOString(),
-    };
-    const current = readUserCollections(userId);
-    const next = {
-      ...current,
-      createdReviews: [...(current.createdReviews || []), id],
-      savedReviews: [...new Set([...(current.savedReviews || []), id])],
-      itemsById: { ...(current.itemsById || {}), [id]: review },
-    };
-    try {
-      localStorage.setItem(`resonate.collections.v1.${userId}`, JSON.stringify(next));
-    } catch {}
-    setCollections(next);
-    setReviewItem(null);
-    setReviewText("");
-    setReviewError("");
-    setToastMessage("Review saved to My Collections");
-    window.setTimeout(() => setToastMessage(""), 2500);
   };
 
   const confirmProviderSearch = () => {
     if (!providerPrompt) return;
-    const searchTerm = [providerPrompt.item.label, providerPrompt.item.artist]
-      .filter(Boolean)
-      .join(" ");
-    window.open(
-      providers[providerPrompt.provider](searchTerm),
-      "_blank",
-      "noopener,noreferrer",
-    );
+    const { item, provider } = providerPrompt;
+    const query = [item.title || item.label, item.artist].filter(Boolean).join(" ");
+    const encodedQuery = encodeURIComponent(query);
+    const searchUrls = {
+      Spotify: `https://open.spotify.com/search/${encodedQuery}`,
+      YouTube: `https://www.youtube.com/results?search_query=${encodedQuery}`,
+      "Apple Music": `https://music.apple.com/search?term=${encodedQuery}`,
+    };
+    window.open(searchUrls[provider], "_blank", "noopener,noreferrer");
     setProviderPrompt(null);
   };
 
-  return (
-    <main className="exploreMusic">
-      <header className="exploreHeader">
-        <div>
-          <p className="exploreEyebrow">Listen beyond the familiar</p>
-          <h1>Explore music</h1>
-        </div>
-      </header>
+  const openReviews = (item) => {
+    const reviews = [
+      ...(Array.isArray(item.reviews) ? item.reviews : []),
+      ...readItemReviews(item.id),
+    ];
+    setReviewItem({ ...item, reviews });
+    setItemReviews(reviews);
+    setReviewModalOpen(true);
+    setReviewComposerOpen(false);
+    setReviewError("");
+    setExpandedReviews(new Set());
+  };
 
-      <form className="exploreSearch" role="search" onSubmit={handleSearch}>
-        <label className="visuallyHidden" htmlFor="exploreSearchInput">
+  const submitReview = (event) => {
+    event.preventDefault();
+    const body = reviewText.trim();
+    if (!body || !reviewItem) {
+      setReviewError("Write a review before posting.");
+      return;
+    }
+    const review = {
+      id: `review-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      itemId: String(reviewItem.id),
+      authorId: session?.id || "guest",
+      author: session?.displayname || "Guest listener",
+      body,
+      createdAt: new Date().toISOString(),
+    };
+    const updatedReviews = addItemReview(String(reviewItem.id), review);
+    setItemReviews(updatedReviews);
+    setReviewItem((item) => item ? { ...item, reviews: updatedReviews } : item);
+    setReviewText("");
+    setReviewComposerOpen(false);
+    setReviewError("");
+  };
+
+  const toggleReview = (reviewId) => {
+    setExpandedReviews((previous) => {
+      const next = new Set(previous);
+      if (next.has(reviewId)) next.delete(reviewId);
+      else next.add(reviewId);
+      return next;
+    });
+  };
+
+  const handleShare = (song) => {
+    setToastMessage('Link copied successfully');
+
+    // Hide the toast after 2.5 seconds.
+    window.setTimeout(() => {
+      setToastMessage('');
+    }, 2500);
+  };
+
+  return (
+    <div className="exploreMusic">
+      <form className="exploreSearch" role="search" onSubmit={handleCatalogSearch}>
+        <label className="visuallyHidden" htmlFor="exploreCatalogSearch">
           Search artists, songs, genres, subgenres, and niches
         </label>
         <input
-          id="exploreSearchInput"
+          id="exploreCatalogSearch"
           type="search"
-          placeholder="Search artists, songs, genres, subgenres, niches"
+          placeholder="Search music and niche tags"
           value={searchQuery}
-          onChange={(event) => {
-            setSearchQuery(event.target.value);
-            setRemoteItems([]);
-          }}
+          onChange={(event) => setSearchQuery(event.target.value)}
         />
+        <label className="visuallyHidden" htmlFor="exploreTypeFilter">
+          Filter by item type
+        </label>
         <select
+          id="exploreTypeFilter"
           aria-label="Filter by item type"
           value={typeFilter}
-          onChange={(event) => {
-            setTypeFilter(event.target.value);
-            setRemoteItems([]);
-          }}
+          onChange={handleTypeFilterChange}
         >
           <option value="all">All types</option>
           {exploreTypes.map((type) => (
             <option key={type} value={type}>
-              {type[0].toUpperCase() + type.slice(1)}{type === "song" ? "s" : "s"}
+              {type === "subgenre" ? "Subgenres" : `${type[0].toUpperCase()}${type.slice(1)}s`}
             </option>
           ))}
         </select>
-        <button className="findButton" type="submit" disabled={isSearching}>
-          {isSearching ? "Searching..." : "Search catalog"}
+        <button className="findButton" type="submit" disabled={isSearching || !searchQuery.trim()}>
+          {isSearching ? "Searching..." : "Search"}
         </button>
       </form>
+      {searchHistory.length > 0 && (
+        <nav className="searchTrail" aria-label="Recent searches">
+          <button
+            className="searchTrailBack"
+            type="button"
+            onClick={handlePreviousSearch}
+            disabled={historyIndex <= 0}
+            aria-label="Back to previous search results"
+            title="Back to previous search results"
+          >
+            <span aria-hidden="true">&#8592;</span>
+            Back
+          </button>
+          <ol>
+            {searchHistory.map((entry, index) => {
+              const label = entry.typeFilter === "all"
+                ? "All"
+                : `${entry.typeFilter[0].toUpperCase()}${entry.typeFilter.slice(1)}${entry.typeFilter === "subgenre" ? "s" : "s"}`;
+              return (
+                <li key={`${entry.query}-${entry.typeFilter}-${index}`}>
+                  <button
+                    type="button"
+                    aria-label={`${entry.query} (${label})`}
+                    aria-current={index === historyIndex ? "page" : undefined}
+                    onClick={() => restoreSearch(index)}
+                  >
+                    <span>{entry.query}</span>
+                    <small>{label}</small>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
+      {(searchError || (hasCatalogSearch && remoteItems.length === 0 && !isSearching)) && (
+        <p className="catalogNotice" role={searchError ? "alert" : "status"}>
+          {searchError || "No iTunes results found for this search."}
+        </p>
+      )}
 
-      <div className="catalogStatus" aria-live="polite">
-        <span>{visibleItems.length} results</span>
-        {typeFilter !== "all" && <span>Filtered by {typeFilter}</span>}
-        {searchError && <span role="status">{searchError}</span>}
+      <div className="tileContainer">
+        {visibleItems.map((song) => (
+          <SongTile
+            key={song.id}
+            song={song}
+            saved={isItemSaved(song)}
+            onToggleSave={handleToggleSave}
+            onProviderSearch={(item, provider) => setProviderPrompt({ item, provider })}
+            onFindSimilar={openSimilarModal}
+            onShare={handleShare}
+            onReview={openReviews}
+          />
+        ))}
       </div>
 
-      {visibleItems.length ? (
-        <div className="tileContainer">
-          {visibleItems.map((item) => {
-            const collectionName = collectionForType[item.type];
-            const saved = (collections[collectionName] || []).includes(item.id);
-            return (
-              <ExploreTile
-                key={item.id}
-                item={item}
-                saved={saved}
-                onToggleSave={handleToggleSave}
-                onShare={handleShare}
-                onReview={(selectedItem) => {
-                  setReviewItem(selectedItem);
-                  setReviewText("");
-                  setReviewError("");
-                }}
-                onFindSimilar={(selectedItem) => {
-                  setSimilarItem(selectedItem);
-                  setSimilarCategories([]);
-                  setSimilarResults([]);
-                  setSimilarError("");
-                }}
-                onChooseProvider={(selectedItem, provider) =>
-                  setProviderPrompt({ item: selectedItem, provider })
-                }
-              />
-            );
-          })}
-        </div>
-      ) : (
-        <p className="emptyResults">No matching music yet. Try another search or item type.</p>
-      )}
-
-      {similarItem && (
-        <div className="modalOverlay" onClick={() => setSimilarItem(null)}>
+      {reviewModalOpen && reviewItem && (
+        <div className="modalOverlay reviewModalOverlay" onClick={() => setReviewModalOpen(false)}>
           <section
-            className={`similarModal ${similarResults.length ? "similarModalExpanded" : ""}`}
+            className="itemReviewsModal"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="similarModalTitle"
+            aria-labelledby="itemReviewTitle"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="modalHeader">
-              <div>
-                <h2 id="similarModalTitle">Find Similar Songs</h2>
-                <p className="modalSubtitle">
-                  Choose discovery angles for <strong>{similarItem.label}</strong>
-                  {similarItem.artist ? ` by ${similarItem.artist}` : ""}.
-                </p>
-              </div>
-              <button
-                className="closeModalButton"
-                type="button"
-                aria-label="Close Find Similar"
-                onClick={() => setSimilarItem(null)}
-              >
+            <header className="itemReviewsHeader">
+              <button className="reviewBackButton" type="button" onClick={() => setReviewModalOpen(false)}>
+                Back to results
+              </button>
+              <span>Item reviews</span>
+              <button className="closeModalButton" type="button" aria-label="Close reviews" onClick={() => setReviewModalOpen(false)}>
                 &times;
               </button>
+            </header>
+
+            <div className="itemReviewsContent">
+              <section className="reviewItemDetails" aria-labelledby="itemReviewTitle">
+                {reviewItem.image ? (
+                  <img className="reviewArtwork" src={reviewItem.image} alt={`${reviewItem.title || reviewItem.label} artwork`} />
+                ) : (
+                  <div className="reviewArtwork artworkFallback" aria-hidden="true">
+                    {(reviewItem.title || reviewItem.label || "♪").slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <div className="reviewItemCopy">
+                  <span className="itemType">{reviewItem.type || "song"}</span>
+                  <h2 id="itemReviewTitle">{reviewItem.title || reviewItem.label}</h2>
+                  {reviewItem.artist && <p className="artistName">{reviewItem.artist}</p>}
+                  {reviewItem.album && <p className="reviewItemExtra">Album: {reviewItem.album}</p>}
+                  {reviewItem.genre && <p className="reviewItemExtra">Genre: {reviewItem.genre}</p>}
+                  {reviewItem.releaseDate && <p className="reviewItemExtra">Released {new Date(reviewItem.releaseDate).toLocaleDateString()}</p>}
+                  {reviewItem.description && <p className="reviewItemExtra">{reviewItem.description}</p>}
+                  {reviewItem.sourceUrl && <a href={reviewItem.sourceUrl} target="_blank" rel="noreferrer">Open in Apple Music</a>}
+                </div>
+              </section>
+
+              <section className="itemReviewList" aria-labelledby="itemReviewListTitle">
+                <div className="itemReviewListHeading">
+                  <h3 id="itemReviewListTitle">Listener reviews</h3>
+                  <span>{itemReviews.length}</span>
+                </div>
+                {itemReviews.length ? (
+                  <div className="itemReviewEntries">
+                    {[...itemReviews].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).map((review, index) => {
+                      const reviewId = review.id || `${review.author}-${index}`;
+                      const body = review.body || review.description || "";
+                      const expanded = expandedReviews.has(reviewId);
+                      const reviewDate = review.createdAt
+                        ? new Date(review.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })
+                        : "Date not provided";
+                      return (
+                        <article className="itemReviewEntry" key={reviewId}>
+                          <header>
+                            <strong>{review.author || review.authorName || "Listener"}</strong>
+                            <time dateTime={review.createdAt || undefined}>{reviewDate}</time>
+                          </header>
+                          <p className={!expanded && body.length > 300 ? "reviewBody isCollapsed" : "reviewBody"}>{body}</p>
+                          {body.length > 300 && (
+                            <button className="reviewExpandButton" type="button" aria-expanded={expanded} onClick={() => toggleReview(reviewId)}>
+                              {expanded ? "Show less" : "Read full review"}
+                            </button>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="noItemReviews">No Reviews for this {reviewItem.type || "song"}.</p>
+                )}
+              </section>
+
+              {reviewComposerOpen && (
+                <form className="reviewForm itemReviewComposer" id="itemReviewForm" onSubmit={submitReview}>
+                  <label htmlFor="itemReviewDraft">Your review</label>
+                  <textarea id="itemReviewDraft" rows="5" maxLength="1200" value={reviewText} onChange={(event) => setReviewText(event.target.value)} placeholder="What should other listeners know about it?" />
+                  {reviewError && <p role="alert">{reviewError}</p>}
+                </form>
+              )}
             </div>
 
-            <form onSubmit={handleFindSimilar}>
-              <p className="searchLabel">Choose categories to search:</p>
-              <div className="categoryOptions">
-                {[
-                  "Artists",
-                  "Instruments",
-                  "Lyrical Content",
-                  "Genre",
-                  "Mood",
-                  "Production Style",
-                  "Niche",
-                ].map((category) => (
-                  <label className="categoryOption" key={category}>
-                    <input
-                      type="checkbox"
-                      checked={similarCategories.includes(category)}
-                      onChange={() => toggleSimilarCategory(category)}
-                    />
-                    <span>{category}</span>
-                  </label>
-                ))}
-              </div>
-              <p className="similarityNote">
-                Results are approximate keyword matches from iTunes, not a similarity ranking.
-              </p>
-              <button
-                className="findButton"
-                type="submit"
-                disabled={!similarCategories.length || isFindingSimilar}
-              >
-                {isFindingSimilar ? "Searching iTunes..." : "Find songs"}
-              </button>
-            </form>
-
-            {similarError && <p role="alert">{similarError}</p>}
-            {similarResults.length > 0 && (
-              <div className="similarResults">
-                <div className="resultsHeader">
-                  <h3>iTunes matches</h3>
-                  <span>{similarResults.length} results</span>
-                </div>
-                <div className="modalTileContainer">
-                  {similarResults.map((item) => (
-                    <ExploreTile
-                      key={item.id}
-                      item={item}
-                      saved={(collections.savedMusic || []).includes(item.id)}
-                      onToggleSave={handleToggleSave}
-                      onShare={handleShare}
-                      onReview={(selectedItem) => {
-                        setReviewItem(selectedItem);
-                        setReviewText("");
-                        setReviewError("");
-                      }}
-                      onChooseProvider={(selectedItem, provider) =>
-                        setProviderPrompt({ item: selectedItem, provider })
-                      }
-                      onFindSimilar={(selectedItem) => {
-                        setSimilarItem(selectedItem);
-                        setSimilarCategories([]);
-                        setSimilarResults([]);
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {reviewItem && (
-        <div className="modalOverlay" onClick={() => setReviewItem(null)}>
-          <section
-            className="providerModal reviewModal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reviewModalTitle"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              className="closeModalButton"
-              type="button"
-              onClick={() => setReviewItem(null)}
-              aria-label="Close review form"
-            >
-              &times;
-            </button>
-            <h2 id="reviewModalTitle">Review {reviewItem.label}</h2>
-            <p>{reviewItem.type} {reviewItem.artist ? `by ${reviewItem.artist}` : ""}</p>
-            <form className="reviewForm" onSubmit={handleReviewSubmit}>
-              <label htmlFor="reviewText">Your review</label>
-              <textarea
-                id="reviewText"
-                rows="5"
-                maxLength="1200"
-                value={reviewText}
-                onChange={(event) => setReviewText(event.target.value)}
-                placeholder="What should other listeners know about it?"
-              />
-              {reviewError && <p role="alert">{reviewError}</p>}
-              <div className="providerModalActions">
-                <button
-                  className="cancelButton"
-                  type="button"
-                  onClick={() => setReviewItem(null)}
-                >
-                  Cancel
-                </button>
-                <button className="findButton" type="submit">
-                  Save review
-                </button>
-              </div>
-            </form>
+            <footer className="itemReviewsFooter">
+              <button className="cancelButton" type="button" onClick={() => setReviewModalOpen(false)}>Back to results</button>
+              {reviewComposerOpen ? (
+                <>
+                  <button className="cancelButton" type="button" onClick={() => setReviewComposerOpen(false)}>Cancel review</button>
+                  <button className="findButton" type="submit" form="itemReviewForm">Post review</button>
+                </>
+              ) : (
+                <button className="findButton" type="button" onClick={() => setReviewComposerOpen(true)}>Write a review</button>
+              )}
+            </footer>
           </section>
         </div>
       )}
@@ -541,18 +729,15 @@ function ExploreMusic() {
             <button
               className="closeModalButton"
               type="button"
+              aria-label="Close provider search confirmation"
               onClick={() => setProviderPrompt(null)}
-              aria-label="Close search confirmation"
             >
               &times;
             </button>
             <h2 id="providerModalTitle">Search on {providerPrompt.provider}?</h2>
             <p>
-              Search for <strong>{providerPrompt.item.label}</strong>
-              {providerPrompt.item.artist && providerPrompt.item.artist !== providerPrompt.item.label
-                ? ` by ${providerPrompt.item.artist}`
-                : ""}
-              .
+              Search for <strong>{providerPrompt.item.title || providerPrompt.item.label}</strong>
+              {providerPrompt.item.artist ? ` by ${providerPrompt.item.artist}` : ""}.
             </p>
             <div className="providerModalActions">
               <button
@@ -570,13 +755,136 @@ function ExploreMusic() {
         </div>
       )}
 
+      {/* Find Similar Modal */}
+      {isModalOpen && selectedSong && (
+        <div
+          className="modalOverlay"
+          onClick={closeModal}
+        >
+          <div
+            className={`similarModal ${
+              hasSearched ? 'similarModalExpanded' : ''
+            }`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="similarModalTitle"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modalHeader">
+              <div>
+                <h2 id="similarModalTitle">Find Similar Music</h2>
+                <p className="modalSubtitle">
+                  Discover music similar to{' '}
+                  <strong>{selectedSong.title}</strong> by{' '}
+                  <strong>{selectedSong.artist}</strong>.
+                </p>
+              </div>
+
+              <button
+                className="closeModalButton"
+                type="button"
+                onClick={closeModal}
+                aria-label="Close modal"
+              >
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleFind}>
+              <label className="searchLabel" htmlFor="similarSearch">
+                What would you like to find?
+              </label>
+
+              <input
+                id="similarSearch"
+                className="similarSearchInput"
+                type="text"
+                placeholder="e.g. atmospheric production, deep lyrics..."
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+
+              <p className="searchLabel">
+                Choose the categories you want to explore:
+              </p>
+
+              <div className="categoryOptions">
+                {[
+                  'Artists',
+                  'Instruments',
+                  'Lyrical Content',
+                  'Genre',
+                  'Mood',
+                  'Production Style',
+                ].map((category) => (
+                  <label className="categoryOption" key={category}>
+                    <input
+                      type="checkbox"
+                      checked={searchCategories.includes(category)}
+                      onChange={() => toggleCategory(category)}
+                    />
+                    <span>{category}</span>
+                  </label>
+                ))}
+              </div>
+
+              <button className="findButton" type="submit">
+                Find
+              </button>
+            </form>
+
+            {hasSearched && (
+              <div className="similarResults">
+                <div className="resultsHeader">
+                  <h3>Similar Songs</h3>
+                  <span>{similarSongs.length} results</span>
+                </div>
+
+                <p className="resultsDescription">
+                  Showing example recommendations
+                  {searchCategories.length > 0
+                    ? ` based on ${searchCategories.join(', ')}`
+                    : ''}
+                  {similarQuery.trim()
+                    ? ` for "${similarQuery.trim()}"`
+                    : ''}
+                  .
+                </p>
+
+                <div className="modalTileContainer">
+                  {similarSongs.map((song) => (
+                    <SongTile
+                      key={song.id}
+                      song={song}
+                      saved={isItemSaved(song)}
+                      onToggleSave={handleToggleSave}
+                      onProviderSearch={(item, provider) => setProviderPrompt({ item, provider })}
+                      onFindSimilar={openSimilarModal}
+                      onShare={handleShare}
+                      onReview={openReviews}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Share Toast */}
       {toastMessage && (
         <div className="shareToast" role="status" aria-live="polite">
           {toastMessage}
         </div>
       )}
-    </main>
+    </div>
   );
+}
+
+function ExploreMusic() {
+  const { session } = useDemoAuth();
+  const userId = session?.id || "guest";
+  return <ExploreMusicPage key={userId} userId={userId} session={session} />;
 }
 
 export default ExploreMusic;

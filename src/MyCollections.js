@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useDemoAuth } from "./DemoAuth";
 import { readUserCollections, toggleUserCollectionItem } from "./Functions";
-import { communitiesData, postsData } from "./mockdata/Communities";
+import { communitiesData } from "./mockdata/Communities";
+import { communitiesStorageKey, getJsonItem } from "./mockdata/MockDataStorage";
 import "./cssfiles/mycollections.css";
 
 const collectionTabs = [
@@ -13,7 +14,7 @@ const collectionTabs = [
   { id: "following", label: "Following" },
 ];
 
-function storedId(entry) {
+function itemId(entry) {
   if (typeof entry === "string" || typeof entry === "number") return String(entry);
   if (entry?.id) return String(entry.id);
   if (entry?.communityId && entry?.postId) {
@@ -22,118 +23,118 @@ function storedId(entry) {
   return "";
 }
 
-function entriesFor(ids = [], itemsById = {}) {
-  return ids.map((entry) => {
-    const id = storedId(entry);
-    const record = typeof entry === "object" ? entry : itemsById[id];
-    return { ...(record || {}), id };
+function savedEntries(entries = [], itemsById = {}, collectionKey) {
+  return entries.map((entry) => {
+    const id = itemId(entry);
+    const record = entry && typeof entry === "object" ? entry : itemsById[id];
+    return { ...(record || {}), id, collectionKey };
   });
 }
 
-function discussionEntries(ids = [], itemsById = {}) {
-  return entriesFor(ids, itemsById).map((entry) => {
-    const reference = entry.communityId && entry.postId
-      ? entry
-      : (() => {
-          const [communityId, postId] = entry.id.includes(":")
-            ? entry.id.split(":")
-            : ["calgary-rap", entry.id.split("/").at(-1)];
-          return { ...entry, communityId, postId };
-        })();
-    const post = postsData.find(
-      (candidate) => String(candidate.id) === String(reference.postId),
-    );
-    const community = communitiesData.find(
-      (candidate) => candidate.id === reference.communityId,
+function currentCommunities() {
+  try {
+    const saved = getJsonItem(communitiesStorageKey);
+    return Array.isArray(saved) ? saved : communitiesData;
+  } catch {
+    return communitiesData;
+  }
+}
+
+function discussionEntries(entries = [], itemsById = {}) {
+  const communities = currentCommunities();
+  return savedEntries(entries, itemsById, "savedDiscussions").map((entry) => {
+    let communityId = entry.communityId;
+    let postId = entry.postId;
+    if ((!communityId || !postId) && entry.id.includes(":")) {
+      [communityId, postId] = entry.id.split(":");
+    } else if ((!communityId || !postId) && entry.id.includes("/")) {
+      [communityId, postId] = entry.id.split("/");
+    }
+    communityId ||= "calgary-rap";
+    const community = communities.find((item) => item.id === communityId);
+    const post = community?.posts?.find(
+      (item) => String(item.id) === String(postId),
     );
     return {
-      ...reference,
-      label: reference.label || reference.title || post?.name || "Saved discussion",
-      description: reference.description || post?.body || "",
-      subtitle: community?.name || reference.communityId,
-      href: `/communities/${reference.communityId}/${reference.postId}`,
+      ...entry,
+      communityId,
+      postId,
+      label: entry.label || entry.title || post?.name || "Saved discussion",
+      subtitle: community?.name || entry.communityName || communityId,
+      description: entry.description || post?.body || "",
+      href: `/communities/${communityId}/${postId}`,
     };
   });
 }
 
-function collectionGroup(id, title, description, items) {
+function group(id, title, description, items) {
   return { id, title, description, items };
 }
 
-function MyCollections() {
-  const { session } = useDemoAuth();
-  const userId = session?.email || "guest";
+function MyCollectionsPage({ userId }) {
   const [collections, setCollections] = useState(() => readUserCollections(userId));
   const [activeTab, setActiveTab] = useState("all");
   const itemsById = collections.itemsById || {};
 
   const groups = [
-    collectionGroup(
+    group(
       "discussions",
       "Saved discussions",
       "Community conversations you bookmarked.",
       discussionEntries(collections.savedDiscussions, itemsById),
     ),
-    collectionGroup(
+    group(
       "reviews",
       "Saved reviews",
       "Reviews and listening notes you kept.",
-      entriesFor(collections.savedReviews, itemsById),
+      savedEntries(collections.savedReviews, itemsById, "savedReviews"),
     ),
-    collectionGroup(
+    group(
       "music",
       "Saved music",
       "Songs you saved from Explore Music.",
-      entriesFor(collections.savedMusic, itemsById),
+      savedEntries(collections.savedMusic, itemsById, "savedMusic"),
     ),
-    collectionGroup(
+    group(
       "taxonomy",
       "Genres, subgenres & niches",
       "Music worlds you want to return to.",
       [
-        ...entriesFor(collections.savedGenres, itemsById),
-        ...entriesFor(collections.savedSubgenres, itemsById),
-        ...entriesFor(collections.savedNiches, itemsById),
+        ...savedEntries(collections.savedGenres, itemsById, "savedGenres"),
+        ...savedEntries(collections.savedSubgenres, itemsById, "savedSubgenres"),
+        ...savedEntries(collections.savedNiches, itemsById, "savedNiches"),
       ],
     ),
-    collectionGroup(
+    group(
       "following",
       "Following",
       "Artists and listeners you follow.",
       [
-        ...entriesFor(collections.followedArtists, itemsById).map((entry) => ({
-          ...entry,
-          kind: "Artist",
-        })),
-        ...entriesFor(collections.followedUsers, itemsById).map((entry) => ({
-          ...entry,
-          kind: "Listener",
-          label: entry.label || entry.displayname || entry.username || `Listener ${entry.id}`,
-        })),
+        ...savedEntries(collections.followedArtists, itemsById, "followedArtists").map(
+          (entry) => ({ ...entry, kind: "Artist" }),
+        ),
+        ...savedEntries(collections.followedUsers, itemsById, "followedUsers").map(
+          (entry) => ({
+            ...entry,
+            kind: "Listener",
+            label:
+              entry.label || entry.displayname || entry.username || `Listener ${entry.id}`,
+          }),
+        ),
       ],
     ),
   ];
-  const visibleGroups = activeTab === "all"
-    ? groups
-    : groups.filter((group) => group.id === activeTab);
+  const visibleGroups =
+    activeTab === "all" ? groups : groups.filter((item) => item.id === activeTab);
 
-  const removeItem = (groupId, item) => {
-    const collectionsForGroup = {
-      discussions: ["savedDiscussions"],
-      reviews: ["savedReviews"],
-      music: ["savedMusic"],
-      taxonomy: ["savedGenres", "savedSubgenres", "savedNiches"],
-      following: ["followedArtists", "followedUsers"],
-    };
-    const collectionName = collectionsForGroup[groupId].find((name) =>
-      (collections[name] || []).some((entry) => storedId(entry) === item.id),
+  function removeItem(item) {
+    if (!item.collectionKey || !item.id) return;
+    setCollections(
+      toggleUserCollectionItem(userId, item.collectionKey, item.id),
     );
-    if (collectionName) {
-      setCollections(
-        toggleUserCollectionItem(userId, collectionName, item.id),
-      );
-    }
-  };
+  }
+
+  const totalItems = groups.reduce((total, item) => total + item.items.length, 0);
 
   return (
     <main className="collectionsPage">
@@ -142,9 +143,7 @@ function MyCollections() {
           <p className="collectionsEyebrow">Your listening life</p>
           <h1>My Collections</h1>
         </div>
-        <span className="collectionsCount">
-          {groups.reduce((total, group) => total + group.items.length, 0)} saved items
-        </span>
+        <span className="collectionsCount">{totalItems} saved items</span>
       </header>
 
       <nav className="collectionTabs" aria-label="Collection categories">
@@ -152,7 +151,9 @@ function MyCollections() {
           <button
             key={tab.id}
             type="button"
-            className={activeTab === tab.id ? "collectionTab isActive" : "collectionTab"}
+            className={
+              activeTab === tab.id ? "collectionTab isActive" : "collectionTab"
+            }
             aria-pressed={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
           >
@@ -162,36 +163,41 @@ function MyCollections() {
       </nav>
 
       <div className="collectionGroups">
-        {visibleGroups.map((group) => (
+        {visibleGroups.map((collection) => (
           <section
             className="collectionGroup"
-            key={group.id}
-            aria-labelledby={`collection-${group.id}`}
+            key={collection.id}
+            aria-labelledby={`collection-${collection.id}`}
           >
             <header className="collectionGroupHeader">
               <div>
-                <h2 id={`collection-${group.id}`}>{group.title}</h2>
-                <p>{group.description}</p>
+                <h2 id={`collection-${collection.id}`}>{collection.title}</h2>
+                <p>{collection.description}</p>
               </div>
-              <span>{group.items.length}</span>
+              <span>{collection.items.length}</span>
             </header>
 
-            {group.items.length ? (
+            {collection.items.length ? (
               <ul className="collectionList">
-                {group.items.map((item) => (
-                  <li className="collectionItem" key={`${group.id}-${item.id}`}>
+                {collection.items.map((item) => (
+                  <li
+                    className="collectionItem"
+                    key={`${collection.id}-${item.id}`}
+                  >
                     {item.image && (
                       <img className="collectionArtwork" src={item.image} alt="" />
                     )}
                     <div className="collectionItemText">
                       <span className="collectionItemKind">
-                        {item.kind || item.type || group.title.replace(/s$/, "")}
+                        {item.kind || item.type || collection.title.replace(/s$/, "")}
                       </span>
-                      <strong>{item.label || item.title || `Saved item ${item.id}`}</strong>
+                      <strong>
+                        {item.label || item.title || `Saved item ${item.id}`}
+                      </strong>
                       <span className="collectionItemSubtitle">
                         {item.artist || item.subtitle || item.targetLabel || ""}
                       </span>
-                      {item.description && group.id === "reviews" && (
+                      {item.description && collection.id === "reviews" && (
                         <p>{item.description}</p>
                       )}
                     </div>
@@ -209,7 +215,7 @@ function MyCollections() {
                       <button
                         type="button"
                         aria-label={`Remove ${item.label || item.title || "saved item"}`}
-                        onClick={() => removeItem(group.id, item)}
+                        onClick={() => removeItem(item)}
                       >
                         Remove
                       </button>
@@ -225,6 +231,12 @@ function MyCollections() {
       </div>
     </main>
   );
+}
+
+function MyCollections() {
+  const { session } = useDemoAuth();
+  const userId = session?.id || "guest";
+  return <MyCollectionsPage key={userId} userId={userId} />;
 }
 
 export default MyCollections;

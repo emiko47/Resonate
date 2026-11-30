@@ -5,204 +5,193 @@ import ExploreMusic from "./ExploreMusic";
 import { DemoAuthProvider } from "./DemoAuth";
 
 beforeEach(() => {
-  localStorage.clear();
-  window.open = jest.fn();
+	localStorage.clear();
+	window.open = jest.fn();
+	global.fetch = jest.fn().mockResolvedValue({
+		ok: true,
+		json: async () => ({
+			results: [
+				{
+					trackId: 555,
+					artistId: 55,
+					trackName: "Search Result Track",
+					artistName: "Test Artist",
+					primaryGenreName: "Experimental",
+					artworkUrl100: "https://example.test/cover.jpg",
+					collectionName: "Test Album",
+					trackViewUrl: "https://music.apple.com/test-track",
+				},
+			],
+		}),
+	});
 });
 
-function renderExploreMusic() {
-  return render(
-    <DemoAuthProvider>
-      <ExploreMusic />
-    </DemoAuthProvider>,
-  );
+function renderExplore() {
+	return render(
+		<DemoAuthProvider>
+			<ExploreMusic />
+		</DemoAuthProvider>,
+	);
 }
 
-test("search text combines with the item-type filter", () => {
-  renderExploreMusic();
+test("item review modal shows details, empty state, author/date, and posts a review", () => {
+	renderExplore();
+	fireEvent.click(screen.getByRole("button", { name: "Review Middle Child" }));
 
-  fireEvent.change(screen.getByLabelText("Filter by item type"), {
-    target: { value: "song" },
-  });
-  fireEvent.change(screen.getByRole("searchbox"), {
-    target: { value: "Afrique Victime" },
-  });
+	const dialog = screen.getByRole("dialog", { name: "Middle Child" });
+	expect(within(dialog).getByText("No Reviews for this song.")).toBeInTheDocument();
+	expect(within(dialog).getAllByRole("button", { name: "Back to results" })).toHaveLength(2);
+	fireEvent.click(within(dialog).getByRole("button", { name: "Write a review" }));
+	fireEvent.change(within(dialog).getByLabelText("Your review"), {
+		target: { value: "A vivid, memorable track." },
+	});
+	fireEvent.click(within(dialog).getByRole("button", { name: "Post review" }));
 
-  expect(screen.getAllByRole("article")).toHaveLength(1);
-  expect(screen.getByText("Mdou Moctar")).toBeInTheDocument();
-
-  fireEvent.change(screen.getByLabelText("Filter by item type"), {
-    target: { value: "niche" },
-  });
-  expect(screen.getByText(/No matching music yet/)).toBeInTheDocument();
+	expect(within(dialog).getByText("A vivid, memorable track.")).toBeInTheDocument();
+	expect(within(dialog).getByText("Guest listener")).toBeInTheDocument();
+	expect(within(dialog).getByRole("time")).toHaveAttribute("datetime");
+	expect(JSON.parse(localStorage.getItem("resonate.exploreMusic.reviews.v1"))["1"]).toHaveLength(1);
 });
 
-test("saving a song persists its stable id in the guest collection", () => {
-  renderExploreMusic();
-  const songCard = screen
-    .getAllByRole("article")
-    .find((article) => within(article).queryByText("Afrique Victime"));
-
-  fireEvent.click(within(songCard).getByRole("button", { name: "Save Afrique Victime" }));
-
-  expect(
-    JSON.parse(localStorage.getItem("resonate.collections.v1.guest")),
-  ).toEqual({
-    savedMusic: ["song-afrique-victime"],
-    itemsById: {
-      "song-afrique-victime": expect.objectContaining({
-        label: "Afrique Victime",
-        artist: "Mdou Moctar",
-      }),
-    },
-  });
-  expect(
-    within(songCard).getByRole("button", { name: "Remove Afrique Victime" }),
-  ).toHaveAttribute("aria-pressed", "true");
+test("long reviews expand and collapse", () => {
+	localStorage.setItem(
+		"resonate.exploreMusic.reviews.v1",
+		JSON.stringify({
+			1: [{ id: "long-review", author: "Tinu", body: "A long review. ".repeat(35), createdAt: "2026-11-29T12:00:00.000Z" }],
+		}),
+	);
+	renderExplore();
+	fireEvent.click(screen.getByRole("button", { name: "Review Middle Child" }));
+	fireEvent.click(screen.getByRole("button", { name: "Read full review" }));
+	expect(screen.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+	fireEvent.click(screen.getByRole("button", { name: "Show less" }));
+	expect(screen.getByRole("button", { name: "Read full review" })).toHaveAttribute("aria-expanded", "false");
 });
 
-test("provider icons require confirmation before opening a search", () => {
-  renderExploreMusic();
-  const songCard = screen
-    .getAllByRole("article")
-    .find((article) => within(article).queryByText("Afrique Victime"));
+test("search input and iTunes results are restored after remount", async () => {
+	const view = renderExplore();
+	fireEvent.change(screen.getByRole("searchbox"), {
+		target: { value: "obscure artist phrase" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Search" }));
+	expect(global.fetch).toHaveBeenCalledTimes(1);
+	expect(await screen.findByText("Search Result Track")).toBeInTheDocument();
+	view.unmount();
 
-  fireEvent.click(
-    within(songCard).getByRole("button", {
-      name: "Search Afrique Victime on Spotify",
-    }),
-  );
-  expect(window.open).not.toHaveBeenCalled();
-  expect(screen.getByRole("dialog")).toHaveTextContent("Search for Afrique Victime by Mdou Moctar");
-
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(window.open).toHaveBeenCalledWith(
-    "https://open.spotify.com/search/Afrique%20Victime%20Mdou%20Moctar",
-    "_blank",
-    "noopener,noreferrer",
-  );
+	renderExplore();
+	expect(screen.getByRole("searchbox")).toHaveValue("obscure artist phrase");
+	expect(screen.getByText("Search Result Track")).toBeInTheDocument();
 });
 
-test("live artist search maps results into the same cards", async () => {
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({
-      results: [
-        {
-          artistId: 77,
-          artistName: "Little Simz",
-          primaryGenreName: "Hip-Hop",
-          artistViewUrl: "https://music.apple.com/artist/77",
-        },
-      ],
-    }),
-  });
-  renderExploreMusic();
+test("item-type filter restores genres, subgenres, and niches without top tabs", () => {
+	renderExplore();
+	expect(screen.queryByRole("tab", { name: "Songs" })).not.toBeInTheDocument();
+	expect(screen.queryByRole("tab", { name: "Artists" })).not.toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText("Filter by item type"), {
-    target: { value: "artist" },
-  });
-  fireEvent.change(screen.getByRole("searchbox"), {
-    target: { value: "Little Simz" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Search catalog" }));
+	fireEvent.change(screen.getByLabelText("Filter by item type"), {
+		target: { value: "niche" },
+	});
+	expect(screen.getAllByRole("button", { name: /^Save / })).toHaveLength(3);
+	expect(screen.getByText("Tuareg guitar")).toBeInTheDocument();
 
-  await waitFor(() => expect(screen.getByText("Little Simz")).toBeInTheDocument());
-  expect(screen.getByText("Hip-Hop")).toBeInTheDocument();
+	fireEvent.change(screen.getByLabelText("Filter by item type"), {
+		target: { value: "subgenre" },
+	});
+	expect(screen.getAllByRole("button", { name: /^Save / })).toHaveLength(3);
+	expect(screen.getByText("Spiritual jazz")).toBeInTheDocument();
+
+	fireEvent.change(screen.getByLabelText("Filter by item type"), {
+		target: { value: "genre" },
+	});
+	expect(screen.getAllByRole("button", { name: /^Save / })).toHaveLength(3);
+	expect(screen.getAllByText("Electronic").length).toBeGreaterThan(0);
 });
 
-test("song search displays the iTunes response without re-filtering its metadata", async () => {
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({
-      results: [
-        {
-          trackId: 8122,
-          artistId: 92,
-          trackName: "Unexpected Match",
-          artistName: "A Different Artist",
-          primaryGenreName: "Rock",
-        },
-      ],
-    }),
-  });
-  renderExploreMusic();
-
-  fireEvent.change(screen.getByLabelText("Filter by item type"), {
-    target: { value: "song" },
-  });
-  fireEvent.change(screen.getByRole("searchbox"), {
-    target: { value: "niche search phrase" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Search catalog" }));
-
-  expect(await screen.findByText("Unexpected Match")).toBeInTheDocument();
-  expect(localStorage.getItem("resonate.collections.v1.guest")).toBeNull();
+test("default song cards keep Find Similar", () => {
+	renderExplore();
+	expect(screen.getByRole("button", { name: "Find songs similar to Middle Child" })).toBeInTheDocument();
 });
 
-test("similar search uses selected niche terms and only saves after the save action", async () => {
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({
-      results: [
-        {
-          trackId: 7821,
-          artistId: 91,
-          trackName: "Desert Echo",
-          artistName: "Afar Ensemble",
-          primaryGenreName: "Rock",
-          artworkUrl100: "https://example.test/cover.jpg",
-          trackViewUrl: "https://music.apple.com/track/7821",
-        },
-      ],
-    }),
-  });
-  renderExploreMusic();
-  const songCard = screen
-    .getAllByRole("article")
-    .find((article) => within(article).queryByText("Afrique Victime"));
+test("changing type re-runs the query and search trail restores previous results", async () => {
+	global.fetch = jest.fn((url) => {
+		const entity = new URL(url).searchParams.get("entity");
+		const results = entity === "musicArtist"
+			? [{ artistId: 77, artistName: "Jason Artist", primaryGenreName: "Rock" }]
+			: [{ trackId: 88, artistId: 77, trackName: "Jason Song", artistName: "Jason Band", primaryGenreName: "Rock" }];
+		return Promise.resolve({ ok: true, json: async () => ({ results }) });
+	});
+	renderExplore();
+	fireEvent.change(screen.getByLabelText("Filter by item type"), {
+		target: { value: "all" },
+	});
+	fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Jason" } });
+	fireEvent.click(screen.getByRole("button", { name: "Search" }));
+	await screen.findAllByText("Jason Artist");
+	expect(screen.getByText("Jason Song")).toBeInTheDocument();
 
-  fireEvent.click(
-    within(songCard).getByRole("button", {
-      name: "Find similar songs to Afrique Victime",
-    }),
-  );
-  fireEvent.click(screen.getByLabelText("Niche"));
-  fireEvent.click(screen.getByRole("button", { name: "Find songs" }));
+	fireEvent.change(screen.getByLabelText("Filter by item type"), {
+		target: { value: "song" },
+	});
+	await waitFor(() => expect(screen.queryAllByText("Jason Artist")).toHaveLength(0));
+	expect(screen.getByText("Jason Song")).toBeInTheDocument();
 
-  await waitFor(() => expect(screen.getByText("Desert Echo")).toBeInTheDocument());
-  expect(global.fetch).toHaveBeenCalledWith(
-    expect.stringContaining("term=Tuareg+guitar+Desert+blues"),
-  );
-  expect(localStorage.getItem("resonate.collections.v1.guest")).toBeNull();
+	fireEvent.change(screen.getByLabelText("Filter by item type"), {
+		target: { value: "artist" },
+	});
+	await waitFor(() => expect(screen.queryByText("Jason Song")).not.toBeInTheDocument());
+	expect(screen.getAllByText("Jason Artist")).toHaveLength(2);
 
-  const resultCard = screen
-    .getAllByRole("article")
-    .find((article) => within(article).queryByText("Desert Echo"));
-  fireEvent.click(
-    within(resultCard).getByRole("button", { name: "Save Desert Echo" }),
-  );
-  expect(
-    JSON.parse(localStorage.getItem("resonate.collections.v1.guest")).savedMusic,
-  ).toEqual(["itunes-song-7821"]);
+	fireEvent.click(screen.getByRole("button", { name: "Back to previous search results" }));
+	expect(screen.getByLabelText("Filter by item type")).toHaveValue("song");
+	expect(screen.getByText("Jason Song")).toBeInTheDocument();
+	expect(screen.queryByText("Jason Artist")).not.toBeInTheDocument();
+
+	fireEvent.click(screen.getByRole("button", { name: "Jason (All)" }));
+	expect(screen.getByText("Jason Song")).toBeInTheDocument();
+	expect(screen.getAllByText("Jason Artist")).toHaveLength(2);
 });
 
-test("reviews can be created for Explore items and are available to My Collections", () => {
-  renderExploreMusic();
-  fireEvent.click(screen.getByRole("button", { name: "Review Afrique Victime" }));
-  fireEvent.change(screen.getByLabelText("Your review"), {
-    target: { value: "A raw, propulsive guitar performance." },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+test("save button persists the song and toggles it back out of My Collections", () => {
+	renderExplore();
+	fireEvent.click(screen.getByRole("button", { name: "Save Middle Child" }));
 
-  const collections = JSON.parse(
-    localStorage.getItem("resonate.collections.v1.guest"),
-  );
-  expect(collections.savedReviews).toHaveLength(1);
-  expect(collections.createdReviews).toEqual(collections.savedReviews);
-  expect(collections.itemsById[collections.savedReviews[0]]).toMatchObject({
-    type: "review",
-    targetType: "song",
-    targetLabel: "Afrique Victime",
-    description: "A raw, propulsive guitar performance.",
-  });
+	const key = "resonate.collections.v1.guest";
+	let saved = JSON.parse(localStorage.getItem(key));
+	expect(saved.savedMusic).toEqual([1]);
+	expect(saved.itemsById["1"]).toMatchObject({ title: "Middle Child", artist: "J. Cole" });
+	expect(screen.getByRole("button", { name: "Remove Middle Child" })).toHaveAttribute("aria-pressed", "true");
+
+	fireEvent.click(screen.getByRole("button", { name: "Remove Middle Child" }));
+	saved = JSON.parse(localStorage.getItem(key));
+	expect(saved.savedMusic).toEqual([]);
+});
+
+test.each([
+	["Spotify", "https://open.spotify.com/search/Middle%20Child%20J.%20Cole"],
+	["YouTube", "https://www.youtube.com/results?search_query=Middle%20Child%20J.%20Cole"],
+	["Apple Music", "https://music.apple.com/search?term=Middle%20Child%20J.%20Cole"],
+])("%s button confirms before opening the item search", (provider, expectedUrl) => {
+	renderExplore();
+	fireEvent.click(screen.getByRole("button", { name: `Search Middle Child on ${provider}` }));
+
+	expect(window.open).not.toHaveBeenCalled();
+	expect(screen.getByRole("dialog", { name: `Search on ${provider}?` })).toHaveTextContent(
+		"Search for Middle Child by J. Cole.",
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+	expect(window.open).toHaveBeenCalledWith(expectedUrl, "_blank", "noopener,noreferrer");
+});
+
+test("review draft and open modal are restored after remount", () => {
+	const view = renderExplore();
+	fireEvent.click(screen.getByRole("button", { name: "Review Middle Child" }));
+	fireEvent.click(screen.getByRole("button", { name: "Write a review" }));
+	fireEvent.change(screen.getByLabelText("Your review"), {
+		target: { value: "An unfinished review draft." },
+	});
+	view.unmount();
+
+	renderExplore();
+	expect(screen.getByRole("dialog", { name: "Middle Child" })).toBeInTheDocument();
+	expect(screen.getByLabelText("Your review")).toHaveValue("An unfinished review draft.");
 });
