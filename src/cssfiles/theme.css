@@ -125,7 +125,10 @@ a:has(> .app-icon) {
   margin-left: auto;
 }
 .header-search {
-  width: 270px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
   padding: 11px 14px;
   color: var(--muted);
   text-decoration: none;
@@ -134,12 +137,8 @@ a:has(> .app-icon) {
   border-radius: 50px;
   font-size: 11px;
 }
-.header-search kbd {
-  margin-left: auto;
-  border: 1px solid var(--stone);
-  padding: 0 5px;
-  border-radius: 4px;
-  font-family: inherit;
+.header-search input {
+  width: 250px;
 }
 #fullPage #rightPart .header-icon,
 .header-icon {

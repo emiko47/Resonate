@@ -34,6 +34,11 @@
     margin-right: 8px;
 }
 
+.searchNoFilters {
+    font-size: 0.7rem;
+    color: #6b7280;
+}
+
 .searchSection {
     display: flex;
     flex-direction: column;
@@ -58,7 +63,6 @@
 
 .searchCard {
   flex: 0 0 250px;
-  min-height: 175px;
   box-sizing: border-box;
   background-color: #ffffff;
   border: 1.5px solid #111827;
@@ -69,22 +73,17 @@
   text-align: left;
   cursor: pointer;
   font: inherit;
+  gap: 4px;
 }
 
-.postCardHeader {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 10px;
+.noSearchMatch {
+  font-size: 0.95rem;
+  color: #6b7280;
 }
 
-.postAvatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #111;
-  object-fit: cover;
-  flex-shrink: 0;
+.postCommunity {
+  font-size: 0.7rem;
+  color: #444;
 }
 
 .postTitle {

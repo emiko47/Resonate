@@ -4,6 +4,7 @@ import {
   Outlet,
   useLocation,
   useNavigate,
+  useSearchParams
 } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import Icon from "./Icon";
@@ -25,8 +26,24 @@ const navigation = [
 ];
 function Navbar() {
   const location = useLocation();
-  const { session, endDemoSession } = useDemoAuth();
+  const [params] = useSearchParams();
+  const [searchText, setSearchText] = useState(location.pathname === "/search" ? params.get("search") || "" : "");
   const navigate = useNavigate();
+  function navSearch() {
+    const url = `/search?search=${searchText}`;
+    navigate(url);
+  }
+  useEffect(() => {
+    if (location.pathname === "/search") {
+      setSearchText(params.get("search") || "");
+    } else {
+      setSearchText("");
+    }
+    return () => {
+      setSearchText("");
+    };
+  }, [location, params]);
+  const { session, endDemoSession } = useDemoAuth();
   useEffect(() => {
     function searchShortcut(event) {
       if (
@@ -113,15 +130,17 @@ function Navbar() {
           </strong>
         </div>
         <nav id="rightPart" aria-label="Account navigation">
-          <NavLink
-            to="/search"
-            className="header-search"
-            aria-label="Search music, people and events"
-          >
+          <div className="header-search">
             <Icon name="search" />
-            <span>Find your next favourite</span>
-            <kbd>/</kbd>
-          </NavLink>
+            <input
+              type="text"
+              placeholder="Find your next favourite"
+              value={searchText}
+              onChange={(event) => {setSearchText(event.target.value)}}
+              onKeyDown={(event) => {if (event.key === "Enter") {navSearch();}}}
+            />
+            <button class="iconButton" onClick={navSearch}><Icon name="arrow" /></button>
+          </div>
           <NavLink
             to="/chat"
             className="header-icon"
