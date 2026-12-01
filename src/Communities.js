@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './cssfiles/communities.css';
 import Icon from './Icon';
 import { TagList } from './CommonComponents';
-import { formatTimeAgo } from './Functions';
+import { formatTimeAgo, communityMatchesFilters } from './Functions';
 
 import { getJsonItem, setJsonItem, communitiesStorageKey, communitiesTextFilterStorageKey, communitiesGenreFilterStorageKey } from './mockdata/MockDataStorage';
 
@@ -123,18 +123,6 @@ function CommunityComponent({community}) {
       </div>
     </button>
   );
-}
-
-
-function communityMatchesFilters(community, text, genres) {
-  let matchesText = !text || community.name.toLowerCase().includes(text.toLowerCase()) || community.description.toLowerCase().includes(text.toLowerCase());
-  let matchesGenres = genres.length === 0;
-  for (let i=0; i<genres.length; i++) {
-    if (community.tags.includes(genres[i])) {
-      matchesGenres = true;
-    }
-  }
-  return matchesText && matchesGenres;
 }
 
 

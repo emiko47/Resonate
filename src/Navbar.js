@@ -4,12 +4,13 @@ import {
   Outlet,
   useLocation,
   useNavigate,
+  useSearchParams
 } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import Icon from "./Icon";
 import { useDemoAuth } from "./DemoAuth";
 import "./cssfiles/navbar.css";
-import { notificationsData } from "./mockdata/Notifications";
+import { getJsonItem, notificationsStorageKey } from "./mockdata/MockDataStorage";
 
 const navigation = [
   { to: "/", label: "Home", icon: "home", end: true },
@@ -25,8 +26,24 @@ const navigation = [
 ];
 function Navbar() {
   const location = useLocation();
-  const { session, endDemoSession } = useDemoAuth();
+  const [params] = useSearchParams();
+  const [searchText, setSearchText] = useState(location.pathname === "/search" ? params.get("search") || "" : "");
   const navigate = useNavigate();
+  function navSearch() {
+    const url = `/search?search=${searchText}`;
+    navigate(url);
+  }
+  useEffect(() => {
+    if (location.pathname === "/search") {
+      setSearchText(params.get("search") || "");
+    } else {
+      setSearchText("");
+    }
+    return () => {
+      setSearchText("");
+    };
+  }, [location, params]);
+  const { session, endDemoSession } = useDemoAuth();
   useEffect(() => {
     function searchShortcut(event) {
       if (
@@ -53,6 +70,7 @@ function Navbar() {
       return false;
     }
   });
+  const notifications = getJsonItem(notificationsStorageKey);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationRef = useRef(null);
   const notificationButton = useRef(null);
@@ -112,15 +130,17 @@ function Navbar() {
           </strong>
         </div>
         <nav id="rightPart" aria-label="Account navigation">
-          <NavLink
-            to="/search"
-            className="header-search"
-            aria-label="Search music, people and events"
-          >
+          <div className="header-search">
             <Icon name="search" />
-            <span>Find your next favourite</span>
-            <kbd>/</kbd>
-          </NavLink>
+            <input
+              type="text"
+              placeholder="Find your next favourite"
+              value={searchText}
+              onChange={(event) => {setSearchText(event.target.value)}}
+              onKeyDown={(event) => {if (event.key === "Enter") {navSearch();}}}
+            />
+            <button class="iconButton" onClick={navSearch}><Icon name="arrow" /></button>
+          </div>
           <NavLink
             to="/chat"
             className="header-icon"
@@ -146,11 +166,24 @@ function Navbar() {
             {notificationsOpen && (
               <section id="notificationDropdown" aria-label="Notifications">
                 <h2>Notifications</h2>
-                {notificationsData.length ? (
-                  notificationsData.map((notification, index) => (
+                {notifications.length ? (
+                  notifications.map((notification, index) => (
                     <p key={index}>
                       <Icon name="chat" size={17} />
-                      {notification}
+                      {(() => {
+                        switch (notification.type) {
+                          case "reply":
+                            return <NavLink
+                                className="notificationLink"
+                                to={`/communities/${notification.communityId}/${notification.postId}#${notification.commentId}`}>
+                              {`${notification.username} replied to your ${notification.type}`}
+                            </NavLink>
+                          case "message":
+                            return "todo";
+                          default:
+                            return null;
+                        }
+                      })()}
                     </p>
                   ))
                 ) : (

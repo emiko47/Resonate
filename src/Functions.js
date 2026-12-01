@@ -52,6 +52,18 @@ function calculateDropdownPosition(event) {
 }
 
 
+function communityMatchesFilters(community, text, genres) {
+  let matchesText = !text || community.name.toLowerCase().includes(text.toLowerCase()) || community.description.toLowerCase().includes(text.toLowerCase());
+  let matchesGenres = genres.length === 0;
+  for (let i=0; i<genres.length; i++) {
+    if (community.tags.includes(genres[i])) {
+      matchesGenres = true;
+    }
+  }
+  return matchesText && matchesGenres;
+}
+
+
 const collectionStoragePrefix = "resonate.collections.v1";
 const exploreProgressPrefix = "resonate.exploreMusic.progress.v1";
 const exploreReviewsKey = "resonate.exploreMusic.reviews.v1";
@@ -213,6 +225,7 @@ export {
   formatTimeAgoOrDate,
   stringToColour,
   calculateDropdownPosition,
+  communityMatchesFilters,
   readExploreProgress,
   writeExploreProgress,
   readItemReviews,

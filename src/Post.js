@@ -261,7 +261,6 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
   useEffect(() => {
     const communities = getJsonItem(communitiesStorageKey);
     communities.find(c => c.id === communityId).posts.find((p) => p.id === post.id).comments = comments;
-    console.log(communities);
     setJsonItem(communitiesStorageKey, communities);
   }, [comments, post, communityId]);
   function toggle(id) {

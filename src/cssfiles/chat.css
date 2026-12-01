@@ -9,10 +9,17 @@
     padding: 28px;
 }
 
+#chatLeft {
+    display: flex;
+    flex-direction: column;
+    overflow-y: hidden;
+}
+
 #chatList {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    overflow-y: scroll;
 }
 
 .chatButton {
@@ -22,6 +29,10 @@
     border-radius: 10px;
     background-color: #ffffff;
     padding: 14px;
+}
+
+.chatButtonActive {
+    border: 2px solid var(--orange) !important;
 }
 
 .chatButtonHeaderRow {
@@ -67,7 +78,7 @@
 
 #chatMessages {
     display: flex;
-    flex-direction: column;
+    flex-direction: column-reverse;
     overflow-y: auto;
     gap: 4px;
 }
@@ -89,6 +100,11 @@
     margin-top: 0;
     margin-bottom: 0;
     font-size: 0.85rem;
+}
+
+.chatMessageSender {
+    font-size: 0.7rem;
+    color: var(--muted);
 }
 
 #messageReplyRow {
