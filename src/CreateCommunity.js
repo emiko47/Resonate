@@ -1,12 +1,21 @@
+import { cloud, checked } from "./CloudClient";
+import { refreshSharedData } from "./SharedData";
+import { useDemoAuth } from "./DemoAuth";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./cssfiles/createcommunity.css";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
-import { communitiesStorageKey, genresStorageKey, getJsonItem, setJsonItem } from "./mockdata/MockDataStorage";
+import {
+  communitiesStorageKey,
+  genresStorageKey,
+  getJsonItem,
+  setJsonItem,
+} from "./mockdata/MockDataStorage";
 
 function CreateCommunity() {
   const navigate = useNavigate();
+  const { session } = useDemoAuth();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const allGenres = getJsonItem(genresStorageKey);
@@ -40,7 +49,7 @@ function CreateCommunity() {
     <form
       id="createCommunityRoot"
       className="composition-page"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
         if (!name.trim() || !description.trim()) {
           setError("Add a community name and description.");
@@ -52,23 +61,47 @@ function CreateCommunity() {
           );
           return;
         }
+        if (cloud) {
+          try {
+            if (!session) throw Error("Log in to create a community.");
+            checked(
+              await cloud
+                .from("communities")
+                .insert({
+                  id: slug,
+                  owner_id: session.id,
+                  data: {
+                    id: slug,
+                    name: name.trim(),
+                    description: description.trim(),
+                    tags: genres,
+                  },
+                }),
+            );
+            await refreshSharedData();
+            navigate("/communities/" + slug);
+          } catch (failure) {
+            setError(failure.message);
+          }
+          return;
+        }
         // create community
         const communityData = {
           id: slug,
           name: name,
           description: description,
           tags: genres,
-          posts: []
-        }
+          posts: [],
+        };
         const allCommunities = getJsonItem(communitiesStorageKey);
         allCommunities.push(communityData);
         setJsonItem(communitiesStorageKey, allCommunities);
         // create missing genres
         let newGenres = false;
-        for (let i=0; i<genres.length; i++) {
+        for (let i = 0; i < genres.length; i++) {
           if (!allGenres.includes(genres[i])) {
             newGenres = true;
-            allGenres.push(genres[i])
+            allGenres.push(genres[i]);
           }
         }
         if (newGenres) {

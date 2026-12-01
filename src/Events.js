@@ -1,3 +1,5 @@
+import { useDemoAuth } from "./DemoAuth";
+import { trackCreatedItem } from "./SharedData";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
@@ -47,15 +49,26 @@ function SavedDraftDialog({ onClose, onViewDrafts }) {
       className="discard-dialog"
       aria-labelledby="event-draft-saved-title"
       aria-describedby="event-draft-saved-description"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
     >
       <h2 id="event-draft-saved-title">Event draft saved</h2>
       <p id="event-draft-saved-description">
-        Your event is not published yet. Find it in the Drafts tab to continue editing and post it.
+        Your event is not published yet. Find it in the Drafts tab to continue
+        editing and post it.
       </p>
       <div className="discard-dialog-actions">
-        <button type="button" onClick={onClose}>Close</button>
-        <button type="button" className="event-primary" autoFocus onClick={onViewDrafts}>
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
+        <button
+          type="button"
+          className="event-primary"
+          autoFocus
+          onClick={onViewDrafts}
+        >
           View drafts
         </button>
       </div>
@@ -70,11 +83,23 @@ function RsvpDialog({ onCancel, onConfirm }) {
     const previous = document.activeElement;
     const element = dialog.current;
     element.showModal();
-    return () => { element.close(); previous?.focus(); };
+    return () => {
+      element.close();
+      previous?.focus();
+    };
   }, []);
   return createPortal(
-    <dialog ref={dialog} className="discard-dialog" aria-labelledby="rsvp-title"
-      aria-describedby="rsvp-description" onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onCancel(); }}>
+    <dialog
+      ref={dialog}
+      className="discard-dialog"
+      aria-labelledby="rsvp-title"
+      aria-describedby="rsvp-description"
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onCancel();
+      }}
+    >
       <h2 id="rsvp-title">Confirm your RSVP</h2>
       <p id="rsvp-description">
         An RSVP does not guarantee a spot or ticket. It is a cosmetic indication
@@ -83,14 +108,20 @@ function RsvpDialog({ onCancel, onConfirm }) {
         the event description.
       </p>
       <div className="discard-dialog-actions">
-        <button type="button" autoFocus onClick={onCancel}>Cancel</button>
-        <button type="button" className="event-primary" onClick={onConfirm}>Confirm RSVP</button>
+        <button type="button" autoFocus onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="event-primary" onClick={onConfirm}>
+          Confirm RSVP
+        </button>
       </div>
-    </dialog>, document.body,
+    </dialog>,
+    document.body,
   );
 }
 
 function Events() {
+  const { session } = useDemoAuth();
   const [created, setCreated] = useState(() =>
     readEventsStorage(`${storageKey}.created`, []),
   );
@@ -114,17 +145,20 @@ function Events() {
   const [confirmRsvp, setConfirmRsvp] = useState(false);
   const [notice, setNotice] = useState("");
   const [params, setParams] = useSearchParams();
-  const events = [...sampleEvents, ...created.map((event) =>
-    event.host === demoCreator.displayname && !event.hostFromLineup
-      ? { ...event, host: event.lineup?.join(", ") || "Host not specified" }
-      : event,
-  )].sort((a, b) =>
-    `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`),
-  );
+  const events = [
+    ...sampleEvents,
+    ...created.map((event) =>
+      event.host === demoCreator.displayname && !event.hostFromLineup
+        ? { ...event, host: event.lineup?.join(", ") || "Host not specified" }
+        : event,
+    ),
+  ].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
   const selected = events.find((event) => event.id === params.get("event"));
   const visible = events.filter(
     (event) =>
-      (tab !== "Saved Events" || saved.includes(event.id) || going.includes(event.id)) &&
+      (tab !== "Saved Events" ||
+        saved.includes(event.id) ||
+        going.includes(event.id)) &&
       (!genre || event.genres.includes(genre)) &&
       (!dateFrom || event.date >= dateFrom) &&
       (!dateTo || event.date <= dateTo) &&
@@ -132,12 +166,27 @@ function Events() {
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
-  const eventGroups = tab === "Saved Events"
-    ? [
-        { title: "Saved events", events: visible.filter((event) => saved.includes(event.id)), empty: "No saved events match your filters." },
-        { title: "RSVPed events", events: visible.filter((event) => going.includes(event.id)), empty: "No RSVPed events match your filters." },
-      ]
-    : [{ title: null, events: visible, empty: "No events match your search." }];
+  const eventGroups =
+    tab === "Saved Events"
+      ? [
+          {
+            title: "Saved events",
+            events: visible.filter((event) => saved.includes(event.id)),
+            empty: "No saved events match your filters.",
+          },
+          {
+            title: "RSVPed events",
+            events: visible.filter((event) => going.includes(event.id)),
+            empty: "No RSVPed events match your filters.",
+          },
+        ]
+      : [
+          {
+            title: null,
+            events: visible,
+            empty: "No events match your search.",
+          },
+        ];
   useEffect(() => {
     try {
       for (const [key, value] of Object.entries({
@@ -195,6 +244,14 @@ function Events() {
         match: null,
       },
     ]);
+    trackCreatedItem(session?.id || "guest", "createdEvents", id, {
+      id,
+      type: "event",
+      label: form.title,
+      description: form.description,
+      subtitle: form.location,
+      localOnly: true,
+    });
     setDrafts((previous) => previous.filter((d) => d.id !== editing?.id));
     setEditing(null);
     setTab("Discover");
@@ -266,20 +323,41 @@ function Events() {
             </label>
             <details className="event-date-filter">
               <summary>
-                Dates {dateFrom || dateTo ? `· ${dateFrom || "Any date"} – ${dateTo || "Any date"}` : "· Any date"}
+                Dates{" "}
+                {dateFrom || dateTo
+                  ? `· ${dateFrom || "Any date"} – ${dateTo || "Any date"}`
+                  : "· Any date"}
               </summary>
               <div className="event-date-fields">
                 <label>
                   From date
-                  <input type="date" value={dateFrom} max={dateTo || undefined}
-                    onChange={(e) => setDateFrom(e.target.value)} />
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                  />
                 </label>
                 <label>
                   To date
-                  <input type="date" value={dateTo} min={dateFrom || undefined}
-                    onChange={(e) => setDateTo(e.target.value)} />
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={(e) => setDateTo(e.target.value)}
+                  />
                 </label>
-                {(dateFrom || dateTo) && <button type="button" onClick={() => { setDateFrom(""); setDateTo(""); }}>Clear dates</button>}
+                {(dateFrom || dateTo) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateFrom("");
+                      setDateTo("");
+                    }}
+                  >
+                    Clear dates
+                  </button>
+                )}
               </div>
             </details>
           </div>
@@ -317,76 +395,94 @@ function Events() {
                 No drafts yet. Save an event for later to find it here.
               </p>
             )
-          ) : eventGroups.map((group) => (
-            <section className="event-list-group" key={group.title || "discover"} aria-label={group.title || undefined}>
-              {group.title && <h3 className="event-list-group-heading">{group.title}</h3>}
-              {group.events.length ? group.events.map((event) => (
-              <article
-                key={event.id}
-                className={`event-card ${highlight === event.id ? "is-highlighted" : ""}`}
-                onMouseEnter={() => setHighlight(event.id)}
-                onMouseLeave={() => setHighlight(null)}
+          ) : (
+            eventGroups.map((group) => (
+              <section
+                className="event-list-group"
+                key={group.title || "discover"}
+                aria-label={group.title || undefined}
               >
-                <div className="event-card-date">
-                  <span>{dateLabel(event.date, { month: "short" })}</span>
-                  <strong>{dateLabel(event.date, { day: "numeric" })}</strong>
-                  <span>{timeLabel(event.time)}</span>
-                </div>
-                <div className="event-card-content">
-                  <button
-                    className="event-title-button"
-                    onClick={() => open(event.id)}
-                  >
-                    <h3>{event.title}</h3>
-                  </button>
-                  <p>{event.host === "Host not specified" ? event.host : `by ${event.host}`}</p>
-                  <p>{event.location}</p>
-                  <p className="event-description">{event.description}</p>
-                  <Tags genres={event.genres} />
-                  <div className="event-card-footer">
-                    <button
-                      className="event-text-button"
-                      onClick={() => open(event.id)}
+                {group.title && (
+                  <h3 className="event-list-group-heading">{group.title}</h3>
+                )}
+                {group.events.length ? (
+                  group.events.map((event) => (
+                    <article
+                      key={event.id}
+                      className={`event-card ${highlight === event.id ? "is-highlighted" : ""}`}
+                      onMouseEnter={() => setHighlight(event.id)}
+                      onMouseLeave={() => setHighlight(null)}
                     >
-                      View details <Icon name="arrow" size={13} />
-                    </button>
-                    <div className="event-actions">
+                      <div className="event-card-date">
+                        <span>{dateLabel(event.date, { month: "short" })}</span>
+                        <strong>
+                          {dateLabel(event.date, { day: "numeric" })}
+                        </strong>
+                        <span>{timeLabel(event.time)}</span>
+                      </div>
+                      <div className="event-card-content">
+                        <button
+                          className="event-title-button"
+                          onClick={() => open(event.id)}
+                        >
+                          <h3>{event.title}</h3>
+                        </button>
+                        <p>
+                          {event.host === "Host not specified"
+                            ? event.host
+                            : `by ${event.host}`}
+                        </p>
+                        <p>{event.location}</p>
+                        <p className="event-description">{event.description}</p>
+                        <Tags genres={event.genres} />
+                        <div className="event-card-footer">
+                          <button
+                            className="event-text-button"
+                            onClick={() => open(event.id)}
+                          >
+                            View details <Icon name="arrow" size={13} />
+                          </button>
+                          <div className="event-actions">
+                            <button
+                              aria-label={`Share ${event.title}`}
+                              onClick={() => share(event)}
+                            >
+                              <Icon name="share" size={14} />
+                              Share
+                            </button>
+                            <button
+                              aria-label={`Save ${event.title}`}
+                              aria-pressed={saved.includes(event.id)}
+                              onClick={() => toggle(setSaved, event.id)}
+                            >
+                              <Icon name="bookmark" size={14} />
+                              {saved.includes(event.id) ? "Saved" : "Save"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <div className="event-empty">
+                    <p>{group.empty}</p>
+                    {(query || genre || dateFrom || dateTo) && (
                       <button
-                        aria-label={`Share ${event.title}`}
-                        onClick={() => share(event)}
+                        onClick={() => {
+                          setQuery("");
+                          setGenre("");
+                          setDateFrom("");
+                          setDateTo("");
+                        }}
                       >
-                        <Icon name="share" size={14} />
-                        Share
+                        Clear filters
                       </button>
-                      <button
-                        aria-label={`Save ${event.title}`}
-                        aria-pressed={saved.includes(event.id)}
-                        onClick={() => toggle(setSaved, event.id)}
-                      >
-                        <Icon name="bookmark" size={14} />
-                        {saved.includes(event.id) ? "Saved" : "Save"}
-                      </button>
-                    </div>
+                    )}
                   </div>
-                </div>
-              </article>
-            )) : (
-            <div className="event-empty">
-              <p>{group.empty}</p>
-              {(query || genre || dateFrom || dateTo) && <button
-                onClick={() => {
-                  setQuery("");
-                  setGenre("");
-                  setDateFrom("");
-                  setDateTo("");
-                }}
-              >
-                Clear filters
-              </button>}
-            </div>
-              )}
-            </section>
-          ))}
+                )}
+              </section>
+            ))
+          )}
         </div>
         <footer className="events-list-footer">
           {demoCreator.verifiedArtist && (
@@ -449,13 +545,20 @@ function Events() {
       {draftSaved && (
         <SavedDraftDialog
           onClose={() => setDraftSaved(false)}
-          onViewDrafts={() => { setTab("Drafts"); setDraftSaved(false); }}
+          onViewDrafts={() => {
+            setTab("Drafts");
+            setDraftSaved(false);
+          }}
         />
       )}
       {selected && !editing && (
         <EventDialog title={selected.title} onClose={close}>
           <div className="event-detail">
-            <p className="event-muted">{selected.host === "Host not specified" ? selected.host : `Hosted by ${selected.host}`}</p>
+            <p className="event-muted">
+              {selected.host === "Host not specified"
+                ? selected.host
+                : `Hosted by ${selected.host}`}
+            </p>
             <Tags genres={selected.genres} />
             <div className="event-detail-facts">
               <div>
@@ -512,9 +615,15 @@ function Events() {
             </section>
             <footer className="event-actions">
               <button
-                className={going.includes(selected.id) ? "event-rsvp-active" : undefined}
+                className={
+                  going.includes(selected.id) ? "event-rsvp-active" : undefined
+                }
                 aria-pressed={going.includes(selected.id)}
-                onClick={() => going.includes(selected.id) ? toggle(setGoing, selected.id) : setConfirmRsvp(true)}
+                onClick={() =>
+                  going.includes(selected.id)
+                    ? toggle(setGoing, selected.id)
+                    : setConfirmRsvp(true)
+                }
               >
                 <Icon name="check" size={16} />
                 {going.includes(selected.id) ? "Going" : "RSVP"}
@@ -543,9 +652,15 @@ function Events() {
                   cancelLabel="Keep event"
                   confirmLabel="Delete event"
                   onDiscard={() => {
-                    setCreated((previous) => previous.filter((event) => event.id !== selected.id));
-                    setSaved((previous) => previous.filter((id) => id !== selected.id));
-                    setGoing((previous) => previous.filter((id) => id !== selected.id));
+                    setCreated((previous) =>
+                      previous.filter((event) => event.id !== selected.id),
+                    );
+                    setSaved((previous) =>
+                      previous.filter((id) => id !== selected.id),
+                    );
+                    setGoing((previous) =>
+                      previous.filter((id) => id !== selected.id),
+                    );
                     close();
                     setNotice("Event deleted.");
                   }}
@@ -564,7 +679,10 @@ function Events() {
       {confirmRsvp && selected && (
         <RsvpDialog
           onCancel={() => setConfirmRsvp(false)}
-          onConfirm={() => { toggle(setGoing, selected.id); setConfirmRsvp(false); }}
+          onConfirm={() => {
+            toggle(setGoing, selected.id);
+            setConfirmRsvp(false);
+          }}
         />
       )}
     </div>

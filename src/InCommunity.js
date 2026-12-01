@@ -1,3 +1,4 @@
+import { useSharedVersion } from "./SharedData";
 import { useState, useEffect } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import "./cssfiles/incommunity.css";
@@ -8,35 +9,42 @@ import { Link } from "react-router-dom";
 import BackButton from "./BackButton";
 import Icon from "./Icon";
 
-import { getJsonItem, communitiesStorageKey, postsTextFilterStorageKey } from "./mockdata/MockDataStorage";
+import {
+  getJsonItem,
+  communitiesStorageKey,
+  postsTextFilterStorageKey,
+} from "./mockdata/MockDataStorage";
 import { countComments } from "./Post";
 
 function Community() {
+  useSharedVersion();
   const { communityId } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [filterText, setFilterText] = useState(localStorage.getItem(postsTextFilterStorageKey) || "");
+  const [filterText, setFilterText] = useState(
+    localStorage.getItem(postsTextFilterStorageKey) || "",
+  );
   useEffect(() => {
     localStorage.setItem(postsTextFilterStorageKey, filterText);
   }, [filterText]);
 
-  const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
+  const community = getJsonItem(communitiesStorageKey).find(
+    (c) => c.id === communityId,
+  );
   if (community === undefined) {
-    return (
-      <div>
-        Community {communityId} does not exist.
-      </div>
-    )
+    return <div>Community {communityId} does not exist.</div>;
   }
-  const posts = community.posts.filter(p => p.name.toLowerCase().includes(filterText.toLowerCase()) || p.body.toLowerCase().includes(filterText.toLowerCase()))
-  const pageCount = Math.ceil(posts.length/20);
+  const posts = community.posts.filter(
+    (p) =>
+      p.name.toLowerCase().includes(filterText.toLowerCase()) ||
+      p.body.toLowerCase().includes(filterText.toLowerCase()),
+  );
+  const pageCount = Math.ceil(posts.length / 20);
   const page = Number(params.get("page") || "1");
 
   function makePageNumbers(numbers) {
-    return numbers.map((pageNum) => (
-      <PageNumComponent pageNum={pageNum} />
-    ));
+    return numbers.map((pageNum) => <PageNumComponent pageNum={pageNum} />);
   }
 
   function PageNumComponent({ pageNum, display }) {
@@ -47,13 +55,18 @@ function Community() {
       display = pageNum;
     }
     return (
-      <button onClick={() => {
-        setParams((prev) => {
-          prev.set("page", pageNum);
-          return prev;
-        });
-      }} disabled={pageNum < 1 || pageNum > pageCount || pageNum === page}>{display}</button>
-    )
+      <button
+        onClick={() => {
+          setParams((prev) => {
+            prev.set("page", pageNum);
+            return prev;
+          });
+        }}
+        disabled={pageNum < 1 || pageNum > pageCount || pageNum === page}
+      >
+        {display}
+      </button>
+    );
   }
 
   return (
@@ -83,41 +96,63 @@ function Community() {
         </div>
       </div>
       <div id="postsList">
-        {
-          posts.length === 0
-          ? <span>{
-              community.posts.length === 0
+        {posts.length === 0 ? (
+          <span>
+            {community.posts.length === 0
               ? "This community is empty. Make the first post!"
-              : "No posts match your search"
-            }</span>
-          : null
-        }
-        {posts.slice((page-1)*20, page*20).map((p) => (
+              : "No posts match your search"}
+          </span>
+        ) : null}
+        {posts.slice((page - 1) * 20, page * 20).map((p) => (
           <PostComponent post={p} />
         ))}
       </div>
       <div id="postPageNumbers">
-        <PageNumComponent pageNum={page-1} display={"<"} style={{ marginRight: "8px" }} />
+        <PageNumComponent
+          pageNum={page - 1}
+          display={"<"}
+          style={{ marginRight: "8px" }}
+        />
         {makePageNumbers([1])}
-        {(() => {switch (page) {
-          case 1: return makePageNumbers([2]);
-          case 2: return makePageNumbers([2, 3]);
-          case 3: return makePageNumbers([2, 3, 4]);
-          default: return <span>...</span>;
-        }})()}
+        {(() => {
+          switch (page) {
+            case 1:
+              return makePageNumbers([2]);
+            case 2:
+              return makePageNumbers([2, 3]);
+            case 3:
+              return makePageNumbers([2, 3, 4]);
+            default:
+              return <span>...</span>;
+          }
+        })()}
         {(() => {
           if (pageCount <= 4) {
             return null;
           } else {
             switch (page) {
-          case pageCount: return makePageNumbers([page-1, page]);
-          case pageCount-1: return makePageNumbers([page-1, page, page+1]);
-          case pageCount-2: return makePageNumbers([page-1, page, page+1, page+2]);
-          default: return page<=3
-            ? [<span>...</span>, makePageNumbers([pageCount])]
-            : [...makePageNumbers([page-1, page, page+1]), <span>...</span>, makePageNumbers([pageCount])];
-        }}})()}
-        <PageNumComponent pageNum={page+1} display={">"} style={{ marginLeft: "8px" }} />
+              case pageCount:
+                return makePageNumbers([page - 1, page]);
+              case pageCount - 1:
+                return makePageNumbers([page - 1, page, page + 1]);
+              case pageCount - 2:
+                return makePageNumbers([page - 1, page, page + 1, page + 2]);
+              default:
+                return page <= 3
+                  ? [<span>...</span>, makePageNumbers([pageCount])]
+                  : [
+                      ...makePageNumbers([page - 1, page, page + 1]),
+                      <span>...</span>,
+                      makePageNumbers([pageCount]),
+                    ];
+            }
+          }
+        })()}
+        <PageNumComponent
+          pageNum={page + 1}
+          display={">"}
+          style={{ marginLeft: "8px" }}
+        />
       </div>
       <button
         id="createPostButton"

@@ -411,3 +411,28 @@
     font-size: 28px;
   }
 }
+.shared-loading {
+  padding: 60px;
+  text-align: center;
+  color: var(--muted);
+}
+.shared-error {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  max-width: 90vw;
+  background: #fff0e5;
+  border: 1px solid #d75b00;
+  border-radius: 12px;
+  padding: 14px 20px;
+  box-shadow: 0 4px 24px #0002;
+  font-size: 12px;
+}
+.shared-error button {
+  margin-left: 12px;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+}

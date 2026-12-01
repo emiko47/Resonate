@@ -12,33 +12,56 @@ export const eventsStorageKey = "resonate.events";
 export const notificationsStorageKey = "resonate.notifications";
 export const usersStorageKey = "resonate.users";
 
-export const communitiesTextFilterStorageKey = "resonate.filters.communities.search";
-export const communitiesGenreFilterStorageKey = "resonate.filters.communities.genres";
+export const communitiesTextFilterStorageKey =
+  "resonate.filters.communities.search";
+export const communitiesGenreFilterStorageKey =
+  "resonate.filters.communities.genres";
 export const postsTextFilterStorageKey = "resonate.filters.posts.search";
 export const searchGenreFilterStorageKey = "resonate.filters.search.genres";
 
 export function setJsonItem(key, value) {
-    localStorage.setItem(
-        key,
-        JSON.stringify(value)
-    );
+  localStorage.setItem(key, JSON.stringify(value));
 }
 
 export function getJsonItem(key) {
-    return JSON.parse(localStorage.getItem(key));
+  let value;
+  try {
+    value = JSON.parse(localStorage.getItem(key));
+  } catch {
+    value = null;
+  }
+  if (value === null) {
+    const defaults = {
+      [genresStorageKey]: genres,
+      [chatsStorageKey]: chats,
+      [communitiesStorageKey]: communitiesData,
+      [eventsStorageKey]: sampleEvents,
+      [notificationsStorageKey]: notificationsData,
+      [usersStorageKey]: usersData,
+    };
+    if (Object.prototype.hasOwnProperty.call(defaults, key)) {
+      setJsonItem(key, defaults[key]);
+      return JSON.parse(localStorage.getItem(key));
+    }
+  }
+  return value;
 }
 
 export function initMockData() {
-    // Check if storage has been initialized already
-    const checkItem = localStorage.getItem(genresStorageKey);
-    if (checkItem !== null) {
-        return;
-    }
-    // Write all default values to storage
-    setJsonItem(genresStorageKey, genres);
-    setJsonItem(chatsStorageKey, chats);
-    setJsonItem(communitiesStorageKey, communitiesData);
-    setJsonItem(eventsStorageKey, sampleEvents);
-    setJsonItem(notificationsStorageKey, notificationsData);
-    setJsonItem(usersStorageKey, usersData);
+  // Check if storage has been initialized already
+  const checkItem = localStorage.getItem(genresStorageKey);
+  if (checkItem !== null) {
+    if (localStorage.getItem(usersStorageKey) === null)
+      setJsonItem(usersStorageKey, usersData);
+    if (localStorage.getItem(communitiesStorageKey) === null)
+      setJsonItem(communitiesStorageKey, communitiesData);
+    return;
+  }
+  // Write all default values to storage
+  setJsonItem(genresStorageKey, genres);
+  setJsonItem(chatsStorageKey, chats);
+  setJsonItem(communitiesStorageKey, communitiesData);
+  setJsonItem(eventsStorageKey, sampleEvents);
+  setJsonItem(notificationsStorageKey, notificationsData);
+  setJsonItem(usersStorageKey, usersData);
 }

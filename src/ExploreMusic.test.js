@@ -195,3 +195,60 @@ test("review draft and open modal are restored after remount", () => {
 	expect(screen.getByRole("dialog", { name: "Middle Child" })).toBeInTheDocument();
 	expect(screen.getByLabelText("Your review")).toHaveValue("An unfinished review draft.");
 });
+
+test("clear search resets results and filters, and stays cleared after reopening", async () => {
+  const view = renderExplore();
+  fireEvent.change(screen.getByLabelText("Filter by item type"), { target: { value: "song" } });
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+  await screen.findByText("Search Result Track");
+  fireEvent.click(screen.getByRole("button", { name: "Clear search & filters" }));
+  expect(screen.getByRole("searchbox")).toHaveValue("");
+  expect(screen.getByLabelText("Filter by item type")).toHaveValue("all");
+  expect(screen.queryByText("Search Result Track")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Review Middle Child" })).toBeInTheDocument();
+  view.unmount();
+  renderExplore();
+  expect(screen.getByRole("button", { name: "Review Middle Child" })).toBeInTheDocument();
+});
+
+test("back from the first search returns to default music", async () => {
+  renderExplore();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+  await screen.findByText("Search Result Track");
+  fireEvent.click(screen.getByRole("button", { name: "Back to previous search results" }));
+  expect(screen.getByRole("button", { name: "Review Middle Child" })).toBeInTheDocument();
+  expect(screen.queryByText("Search Result Track")).not.toBeInTheDocument();
+});
+
+test("clearing a pending search ignores its late response", async () => {
+  let finish;
+  global.fetch = jest.fn(() => new Promise(resolve => { finish = resolve; }));
+  renderExplore();
+  fireEvent.change(screen.getByLabelText("Filter by item type"), { target: { value: "song" } });
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "late" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear search & filters" }));
+  await require("@testing-library/react").act(async () => {
+    finish({ ok: true, json: async () => ({ results: [{ trackId: 999, trackName: "Late result" }] }) });
+  });
+  expect(screen.queryByText("Late result")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Review Middle Child" })).toBeInTheDocument();
+});
+
+test("clearing search history preserves current results and persists after reopening", async () => {
+  const view = renderExplore();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "test" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+  await screen.findByText("Search Result Track");
+  fireEvent.click(screen.getByRole("button", { name: "Clear search history", exact: true }));
+  expect(screen.queryByRole("button", { name: /^test \(/ })).not.toBeInTheDocument();
+  expect(screen.getByText("Search Result Track")).toBeInTheDocument();
+  view.unmount();
+  renderExplore();
+  expect(screen.queryByRole("button", { name: "Clear search history", exact: true })).not.toBeInTheDocument();
+  expect(screen.getByText("Search Result Track")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Back to previous search results" }));
+  expect(screen.getByRole("button", { name: "Review Middle Child" })).toBeInTheDocument();
+});
