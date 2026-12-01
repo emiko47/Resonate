@@ -6,7 +6,8 @@ import "./cssfiles/commoncomponents.css";
 import { TagList, UserInfo, User } from "./CommonComponents";
 import { formatTimeAgoOrDate, communityMatchesFilters } from "./Functions";
 import { countComments } from "./Post";
-import { getJsonItem, setJsonItem, communitiesStorageKey, searchGenreFilterStorageKey } from "./mockdata/MockDataStorage";
+import { getJsonItem, setJsonItem, communitiesStorageKey, eventsStorageKey, usersStorageKey, searchGenreFilterStorageKey } from "./mockdata/MockDataStorage";
+import { dateLabel, timeLabel } from "./mockdata/Events";
 
 
 function Search() {
@@ -15,12 +16,12 @@ function Search() {
   const postsTrackRef = useRef(null);
   const eventsTrackRef = useRef(null);
   const navigate = useNavigate();
+  const searchText = (params.get("search") || "").toLowerCase();
 
   useEffect(() => {
     setJsonItem(searchGenreFilterStorageKey, filterGenres);
   }, [filterGenres]);
 
-  const searchText = (params.get("search") || "").toLowerCase();
   const searchCommunityPosts = [];
   getJsonItem(communitiesStorageKey).forEach(community => {
     if (communityMatchesFilters(community, "", filterGenres)) {
@@ -35,7 +36,33 @@ function Search() {
     }
   });
   searchCommunityPosts.sort((a, b) => b.time - a.time);
+
   const searchEvents = [];
+  getJsonItem(eventsStorageKey).forEach(event => {
+    let matchesGenres = filterGenres.length === 0;
+    for (let i=0; i<filterGenres.length; i++) {
+      if (event.genres.includes(filterGenres[i])) {
+        matchesGenres = true;
+      }
+    }
+    if (matchesGenres && (event.title.toLowerCase().includes(searchText) || event.description.toLowerCase().includes(searchText))) {
+      searchEvents.push(event);
+    }
+  });
+  searchEvents.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+
+  const searchUsers = [];
+  getJsonItem(usersStorageKey).forEach(user => {
+    let matchesGenres = filterGenres.length === 0;
+    for (let i=0; i<filterGenres.length; i++) {
+      if (user.genres.includes(filterGenres[i])) {
+        matchesGenres = true;
+      }
+    }
+    if (matchesGenres && (user.username.toLowerCase().includes(searchText) || user.displayname.toLowerCase().includes(searchText) || user.body.toLowerCase().includes(searchText))) {
+      searchUsers.push(user);
+    }
+  });
 
   return (
     <div id="searchRoot">
@@ -83,18 +110,26 @@ function Search() {
       <div class="searchSection">
         <h2>Events</h2>
         <div className="searchCarouselTrack" ref={eventsTrackRef}>
-          {searchEvents.map((event) => (
+          {
+            searchEvents.length === 0
+            ? <span className="noSearchMatch">No events match your search</span>
+            : null
+          }
+          {searchEvents.splice(0, 50).map((event) => (
             <button key={event.id} type="button" className="searchCard eventCard">
-              <span className="eventCardTitle">{event.title}</span>
+              <span className="postCardTitle">{event.title}</span>
               <div className="eventCardBody">
-                <img src={event.image} alt={event.title} className="eventCardImage"
-                />
-                <div className="eventCardDateTime">
-                  <span>{event.day}</span>
-                  <span>{event.time}</span>
+                <div className="event-card-date">
+                  <span>{dateLabel(event.date, { month: "short" })}</span>
+                  <strong>{dateLabel(event.date, { day: "numeric" })}</strong>
+                  <span>{timeLabel(event.time)}</span>
+                </div>
+                <div>
+                  <p className="eventCardText">{event.host === "Host not specified" ? event.host : `by ${event.host}`}</p>
+                  <p className="eventCardText">{event.location}</p>
+                  <TagList names={event.genres} />
                 </div>
               </div>
-              <span className="eventCardReason">{event.reason}</span>
             </button>
           ))}
         </div>
@@ -103,9 +138,14 @@ function Search() {
       <div class="searchSection">
         <h2>Users</h2>
         <div className="searchCarouselTrack" ref={eventsTrackRef}>
-          {searchEvents.map((event) => (
+          {
+            searchUsers.length === 0
+            ? <span className="noSearchMatch">No users match your search</span>
+            : null
+          }
+          {searchUsers.splice(0, 50).map((user) => (
             <div class="searchCard userCard">
-              <UserInfo username={"test"} />
+              <UserInfo username={user.username} />
             </div>
           ))}
         </div>
