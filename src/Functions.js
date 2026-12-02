@@ -1,3 +1,11 @@
+import { readCollectionCache, writeCollectionCache } from "./CollectionStore";
+import { cloud } from "./CloudClient";
+import {
+  saveCloudState,
+  addSharedReview,
+  cloudError,
+  trackCreatedItem,
+} from "./SharedData";
 function formatTimeAgo(timestamp) {
   const ms = new Date() - new Date(timestamp);
   const seconds = Math.floor(ms / 1000);
@@ -5,57 +13,69 @@ function formatTimeAgo(timestamp) {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
-  if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-  if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-  if (minutes > 0) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+  if (days > 0) return `${days} day${days > 1 ? "s" : ""} ago`;
+  if (hours > 0) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
+  if (minutes > 0) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`;
   return "just now";
 }
-
 
 function formatTimeAgoOrDate(timestamp) {
   const ms = new Date() - new Date(timestamp);
   if (Math.floor(ms / 86400000) === 0) {
-    return formatTimeAgo(timestamp)
+    return formatTimeAgo(timestamp);
   } else {
-    return new Date(timestamp).toLocaleDateString("en-CA", {year: 'numeric', month: 'long', day: 'numeric'});
+    return new Date(timestamp).toLocaleDateString("en-CA", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
   }
 }
 
-
 function stringToColour(str) {
+  str = typeof str === "string" ? str : "";
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     hash = str.charCodeAt(i) + ((hash << 5) - hash);
   }
 
-  const colours = ['#FFE0C7', '#EEE8DA', '#F4EEDC', '#E2DFD5', '#FFD0AD'];
+  const colours = ["#FFE0C7", "#EEE8DA", "#F4EEDC", "#E2DFD5", "#FFD0AD"];
   const colour = colours[Math.abs(hash) % colours.length];
   return colour;
 }
 
-
 function calculateDropdownPosition(event) {
   const newPosition = {};
   const targetX = event.pageX;
-  if (targetX < document.documentElement.scrollWidth*0.75) {
+  if (targetX < document.documentElement.scrollWidth * 0.75) {
     newPosition.left = `${targetX}px`;
   } else {
-    newPosition.right = `${document.documentElement.scrollWidth-targetX}px`;
+    newPosition.right = `${document.documentElement.scrollWidth - targetX}px`;
   }
   const targetY = event.pageY;
-  if (targetY < document.documentElement.scrollHeight*0.75) {
+  if (targetY < document.documentElement.scrollHeight * 0.75) {
     newPosition.top = `${targetY}px`;
   } else {
-    newPosition.bottom = `${document.documentElement.scrollHeight-targetY}px`;
+    newPosition.bottom = `${document.documentElement.scrollHeight - targetY}px`;
   }
   return newPosition;
 }
 
-
 function communityMatchesFilters(community, text, genres) {
-  let matchesText = !text || community.name.toLowerCase().includes(text.toLowerCase()) || community.description.toLowerCase().includes(text.toLowerCase());
+  community = {
+    ...community,
+    name: String(community?.name || ""),
+    description: String(community?.description || ""),
+    tags: Array.isArray(community?.tags) ? community.tags : [],
+  };
+  text = typeof text === "string" ? text : "";
+  genres = Array.isArray(genres) ? genres : [];
+  let matchesText =
+    !text ||
+    community.name.toLowerCase().includes(text.toLowerCase()) ||
+    community.description.toLowerCase().includes(text.toLowerCase());
   let matchesGenres = genres.length === 0;
-  for (let i=0; i<genres.length; i++) {
+  for (let i = 0; i < genres.length; i++) {
     if (community.tags.includes(genres[i])) {
       matchesGenres = true;
     }
@@ -63,8 +83,6 @@ function communityMatchesFilters(community, text, genres) {
   return matchesText && matchesGenres;
 }
 
-
-const collectionStoragePrefix = "resonate.collections.v1";
 const exploreProgressPrefix = "resonate.exploreMusic.progress.v1";
 const exploreReviewsKey = "resonate.exploreMusic.reviews.v1";
 
@@ -86,6 +104,7 @@ function readExploreProgress(userId = "guest") {
 }
 
 function writeExploreProgress(userId = "guest", progress = {}) {
+  saveCloudState(userId, "progress", progress);
   try {
     localStorage.setItem(
       `${exploreProgressPrefix}.${encodeURIComponent(userId)}`,
@@ -100,8 +119,14 @@ function readItemReviews(itemId) {
 }
 
 function addItemReview(itemId, review) {
+  if (cloud) {
+    addSharedReview(itemId, review).catch(cloudError);
+    return [...readItemReviews(itemId), review];
+  }
   const allReviews = readStoredObject(exploreReviewsKey);
-  const itemReviews = Array.isArray(allReviews[itemId]) ? allReviews[itemId] : [];
+  const itemReviews = Array.isArray(allReviews[itemId])
+    ? allReviews[itemId]
+    : [];
   const nextItemReviews = [...itemReviews, review];
   try {
     localStorage.setItem(
@@ -109,18 +134,19 @@ function addItemReview(itemId, review) {
       JSON.stringify({ ...allReviews, [itemId]: nextItemReviews }),
     );
   } catch {}
+  trackCreatedItem(review.authorId || "guest", "createdReviews", review.id, {
+    id: review.id,
+    type: "review",
+    label: review.targetLabel || "My review",
+    targetLabel: review.targetLabel || "",
+    description: review.body,
+    itemId,
+  });
   return nextItemReviews;
 }
 
 function readUserCollections(userId = "guest") {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(`${collectionStoragePrefix}.${userId}`),
-    );
-    return saved && typeof saved === "object" ? saved : {};
-  } catch {
-    return {};
-  }
+  return readCollectionCache(userId);
 }
 
 function toggleUserCollectionItem(userId, collectionName, itemId, itemRecord) {
@@ -150,13 +176,9 @@ function toggleUserCollectionItem(userId, collectionName, itemId, itemRecord) {
     },
   };
 
-  try {
-    localStorage.setItem(
-      `${collectionStoragePrefix}.${userId}`,
-      JSON.stringify(nextCollections),
-    );
-  } catch {}
+  writeCollectionCache(userId, nextCollections);
 
+  saveCloudState(userId, "collections", nextCollections);
   return nextCollections;
 }
 
@@ -204,7 +226,9 @@ async function searchSimilarExploreMusic(item, categories) {
   };
   const searches = categories.map(async (category) => {
     const terms = (categoryFields[category] || []).filter(Boolean);
-    const query = (terms.length ? terms : [item.genre]).filter(Boolean).join(" ");
+    const query = (terms.length ? terms : [item.genre])
+      .filter(Boolean)
+      .join(" ");
     if (!query) return [];
     const results = await searchExploreMusic(query, "song");
     return results.map((result) => ({ ...result, matchCategory: category }));
@@ -218,7 +242,6 @@ async function searchSimilarExploreMusic(item, categories) {
   });
   return [...uniqueResults.values()].slice(0, 24);
 }
-
 
 export {
   formatTimeAgo,

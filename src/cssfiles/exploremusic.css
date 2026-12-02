@@ -1187,3 +1187,29 @@
         flex: 1 1 120px;
     }
 }
+.activeMusicSearch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 20px 12px;
+    font-size: 13px;
+    color: var(--text-secondary, #64766d);
+}
+.activeMusicSearch button {
+    cursor: pointer;
+}
+.activeMusicSearch button:focus-visible {
+    outline: 2px solid #ff6a00;
+    outline-offset: 3px;
+}
+
+.clearSearchHistory {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+@media (max-width: 700px) {
+    .searchTrail { flex-wrap: wrap; }
+    .clearSearchHistory { margin-left: 0; }
+}

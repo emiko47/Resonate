@@ -138,7 +138,7 @@ test("profile edits persist across reloads and discard restores saved details", 
   fireEvent.click(
     screen.getByRole("button", { name: "Save changes", exact: true }),
   );
-  expect(screen.getByRole("status")).toHaveTextContent(
+  expect(await screen.findByRole("status", { name: "" })).toHaveTextContent(
     "profile has been saved",
   );
   view.unmount();

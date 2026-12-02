@@ -1,17 +1,28 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './cssfiles/communities.css';
-import Icon from './Icon';
-import { TagList } from './CommonComponents';
-import { formatTimeAgo, communityMatchesFilters } from './Functions';
+import { useSharedVersion } from "./SharedData";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import "./cssfiles/communities.css";
+import Icon from "./Icon";
+import { TagList } from "./CommonComponents";
+import { formatTimeAgo, communityMatchesFilters } from "./Functions";
 
-import { getJsonItem, setJsonItem, communitiesStorageKey, communitiesTextFilterStorageKey, communitiesGenreFilterStorageKey } from './mockdata/MockDataStorage';
-
+import {
+  getJsonItem,
+  setJsonItem,
+  communitiesStorageKey,
+  communitiesTextFilterStorageKey,
+  communitiesGenreFilterStorageKey,
+} from "./mockdata/MockDataStorage";
 
 function Communities() {
+  useSharedVersion();
   const [activeTab, setActiveTab] = useState(0);
-  const [filterText, setFilterText] = useState(localStorage.getItem(communitiesTextFilterStorageKey) || "");
-  const [filterGenres, setFilterGenres] = useState(getJsonItem(communitiesGenreFilterStorageKey) || []);
+  const [filterText, setFilterText] = useState(
+    localStorage.getItem(communitiesTextFilterStorageKey) || "",
+  );
+  const [filterGenres, setFilterGenres] = useState(
+    getJsonItem(communitiesGenreFilterStorageKey) || [],
+  );
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -22,11 +33,13 @@ function Communities() {
   }, [filterGenres]);
 
   const data = [
-    { label: 'Discover', communities: getJsonItem(communitiesStorageKey) },
-    { label: 'My Communities', communities: [] }
+    { label: "Discover", communities: getJsonItem(communitiesStorageKey) },
+    { label: "My Communities", communities: [] },
   ];
 
-  const showCommunities = data[activeTab].communities.filter(c => communityMatchesFilters(c, filterText, filterGenres));
+  const showCommunities = data[activeTab].communities.filter((c) =>
+    communityMatchesFilters(c, filterText, filterGenres),
+  );
 
   return (
     <div id="communitiesRoot">
@@ -36,14 +49,19 @@ function Communities() {
         <div id="communitiesTabs">
           {data.map((tab, index) => {
             const buttonStyle = {
-              borderTopWidth: activeTab === index ? '2px' : '0px',
-              borderBottomWidth: activeTab === index ? '0px' : '2px',
-              borderLeftWidth: activeTab === index ? '2px' : '0px',
-              borderRightWidth: activeTab === index ? '2px' : '0px',
-              color: activeTab === index ? '#000000' : '#333'
-            }
+              borderTopWidth: activeTab === index ? "2px" : "0px",
+              borderBottomWidth: activeTab === index ? "0px" : "2px",
+              borderLeftWidth: activeTab === index ? "2px" : "0px",
+              borderRightWidth: activeTab === index ? "2px" : "0px",
+              color: activeTab === index ? "#000000" : "#333",
+            };
             return (
-              <button class="communityTab" key={index} onClick={() => setActiveTab(index)} style={buttonStyle}>
+              <button
+                class="communityTab"
+                key={index}
+                onClick={() => setActiveTab(index)}
+                style={buttonStyle}
+              >
                 {tab.label}
               </button>
             );
@@ -51,25 +69,32 @@ function Communities() {
         </div>
         {/* Tab Panels */}
         <div class="communitiesList">
-          {
-            showCommunities.length === 0
-            ? <span>{(() => {
+          {showCommunities.length === 0 ? (
+            <span>
+              {(() => {
                 if (activeTab === 0) {
-                  return "No communities match these filters"
+                  return "No communities match these filters";
                 } else if (data[1].communities.length === 0) {
-                  return "Communities you join will appear here"
+                  return "Communities you join will appear here";
                 } else {
-                  return "None of your joined communities match these filters"
+                  return "None of your joined communities match these filters";
                 }
-              })()}</span>
-            : showCommunities.map((c) => (
-                <CommunityComponent community={c} />
-              ))
-          }
+              })()}
+            </span>
+          ) : (
+            showCommunities.map((c) => <CommunityComponent community={c} />)
+          )}
         </div>
-        <button id="createCommunityButton" type="button" onClick={() => {
-          navigate("../createcommunity");
-        }}><Icon name="plus" size={17}/>Create Community</button>
+        <button
+          id="createCommunityButton"
+          type="button"
+          onClick={() => {
+            navigate("../createcommunity");
+          }}
+        >
+          <Icon name="plus" size={17} />
+          Create Community
+        </button>
       </div>
 
       {/* Filter pane */}
@@ -78,18 +103,25 @@ function Communities() {
           <span id="communitiesFilterTitle">Filters</span>
         </div>
         <div>
-          <span class="communitiesFilterLabel">Search title &amp; description</span>
-          <input id="communitiesKeywords" type="text" value={filterText} onChange={(event) => {
-            setFilterText(event.target.value);
-          }}></input>
+          <span class="communitiesFilterLabel">
+            Search title &amp; description
+          </span>
+          <input
+            id="communitiesKeywords"
+            type="text"
+            value={filterText}
+            onChange={(event) => {
+              setFilterText(event.target.value);
+            }}
+          ></input>
         </div>
         <div>
           <span class="communitiesFilterLabel">Genres</span>
-          {
-            filterGenres.length === 0
-            ? <span class="communitiesFilterLabel">No genres selected — showing communities from all genres</span>
-            : null
-          }
+          {filterGenres.length === 0 ? (
+            <span class="communitiesFilterLabel">
+              No genres selected — showing communities from all genres
+            </span>
+          ) : null}
           <TagList names={filterGenres} editableCallback={setFilterGenres} />
         </div>
       </div>
@@ -97,33 +129,32 @@ function Communities() {
   );
 }
 
-
-function CommunityComponent({community}) {
+function CommunityComponent({ community }) {
   const navigate = useNavigate();
   return (
-    <button class="communityPreview" onClick={() => {
-      navigate(community.id);
-    }}>
+    <button
+      class="communityPreview"
+      onClick={() => {
+        navigate(community.id);
+      }}
+    >
       <div class="communityPreviewSummaryCol">
         <div class="communityPreviewTitleRow">
           <span class="communityPreviewTitle">{community.name}</span>
           <TagList names={community.tags} />
         </div>
-        <p class="communityPreviewDescription">
-          {community.description}
-        </p>
+        <p class="communityPreviewDescription">{community.description}</p>
       </div>
       <div class="communityPreviewStatsCol">
-        {
-          community.posts.length > 0
-          ? <span>Last post {formatTimeAgo(community.posts[0].time)}</span>
-          : <span></span>
-        }
+        {community.posts.length > 0 ? (
+          <span>Last post {formatTimeAgo(community.posts[0].time)}</span>
+        ) : (
+          <span></span>
+        )}
         <span>{community.posts.length} posts</span>
       </div>
     </button>
   );
 }
-
 
 export default Communities;

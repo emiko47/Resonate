@@ -59,10 +59,9 @@ function renderCollections() {
 test("collections resolve discussions, reviews, music, taxonomy, and follows", () => {
   renderCollections();
 
-  expect(screen.getByRole("link", { name: "Open My thoughts about this song" })).toHaveAttribute(
-    "href",
-    "/communities/calgary-rap/1",
-  );
+  expect(
+    screen.getByRole("link", { name: "Open My thoughts about this song" }),
+  ).toHaveAttribute("href", "/communities/calgary-rap/1");
   expect(screen.getByText("Desert blues listening notes")).toBeInTheDocument();
   expect(screen.getAllByText("Afrique Victime")).toHaveLength(2);
   expect(screen.getByText("Electronic")).toBeInTheDocument();
@@ -70,16 +69,25 @@ test("collections resolve discussions, reviews, music, taxonomy, and follows", (
   expect(screen.getByText("Rayan")).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Music" }));
-  expect(screen.getByRole("heading", { name: "Saved music" })).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Saved discussions" })).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Saved music" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Saved discussions" }),
+  ).not.toBeInTheDocument();
 });
 
 test("removing a saved item updates the user's collection record", () => {
   renderCollections();
-  fireEvent.click(screen.getByRole("button", { name: "Remove Afrique Victime" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove Afrique Victime" }),
+  );
 
   expect(
-    JSON.parse(localStorage.getItem("resonate.collections.v1.guest")).savedMusic,
+    JSON.parse(localStorage.getItem("resonate.collections.v1.guest"))
+      .savedMusic,
   ).toEqual([]);
-  expect(screen.getByText("Nothing saved here yet.")).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Saved music" }).closest("section"),
+  ).toHaveTextContent("Nothing saved here yet.");
 });

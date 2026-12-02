@@ -1,169 +1,173 @@
-import { createContext, useContext, useState } from "react";
-const accountKey = "resonate.accounts.v1";
-const sessionKey = "resonate.session.v1";
-const AuthContext = createContext({ session: null });
-function accounts() {
-  try {
-    const value = JSON.parse(localStorage.getItem(accountKey));
-    return Array.isArray(value)
-      ? value.filter(
-          (account) =>
-            account &&
-            typeof account.id === "string" &&
-            typeof account.displayname === "string" &&
-            typeof account.email === "string" &&
-            typeof account.salt === "string" &&
-            /^[a-f0-9]{64}$/.test(account.passwordHash) &&
-            typeof account.bio === "string" &&
-            typeof account.city === "string" &&
-            typeof account.avatar === "string" &&
-            Array.isArray(account.genres) &&
-            account.genres.every((genre) => typeof genre === "string") &&
-            Array.isArray(account.artists) &&
-            account.artists.every((artist) => typeof artist === "string"),
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-function persist(value) {
-  try {
-    localStorage.setItem(accountKey, JSON.stringify(value));
-  } catch {
-    throw new Error(
-      "Could not save your account. Free up browser storage and try again.",
-    );
-  }
-}
-function readSession() {
-  try {
-    const id = JSON.parse(localStorage.getItem(sessionKey))?.id;
-    return accounts().find((account) => account.id === id) || null;
-  } catch {
-    return null;
-  }
-}
-function publicProfile(account) {
-  if (!account) return null;
-  const { passwordHash, salt, ...profile } = account;
-  return profile;
-}
-async function passwordDigest(password, salt) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt: new TextEncoder().encode(salt),
-      iterations: 100000,
-      hash: "SHA-256",
-    },
-    key,
-    256,
-  );
-  return Array.from(new Uint8Array(bits), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-}
-export function DemoAuthProvider({ children }) {
-  const [session, setSession] = useState(() => publicProfile(readSession()));
-  function begin(account) {
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+  DemoAuthProvider as LocalProvider,
+  useDemoAuth as useLocalAuth,
+} from "./LocalAuth";
+import { cloud, cloudEnabled, checked } from "./CloudClient";
+import {
+  refreshSharedData,
+  hydrateUserState,
+  flushCloudState,
+} from "./SharedData";
+const CloudContext = createContext({ session: null });
+function CloudProvider({ children }) {
+  const [session, setSession] = useState(null),
+    [ready, setReady] = useState(false),
+    [error, setError] = useState("");
+  const lifetime = useRef({ active: false });
+  const accountId = useRef(null),
+    sequence = useRef(0);
+  async function sync(auth) {
+    const request = ++sequence.current;
     try {
-      localStorage.setItem(sessionKey, JSON.stringify({ id: account.id }));
-    } catch {
-      throw new Error(
-        "Could not start your session. Allow browser storage and try again.",
-      );
+      let profile = null;
+      if (auth?.user) {
+        profile = checked(
+          await cloud
+            .from("profiles")
+            .select("*")
+            .eq("id", auth.user.id)
+            .single(),
+        );
+        if (accountId.current !== auth.user.id)
+          await hydrateUserState(auth.user.id);
+        profile = { ...profile, email: auth.user.email };
+      }
+      await refreshSharedData();
+      if (request !== sequence.current || !lifetime.current.active) return;
+      accountId.current = auth?.user?.id || null;
+      setSession(profile);
+      setError("");
+      setReady(true);
+    } catch (failure) {
+      if (request === sequence.current) {
+        setError(failure.message);
+        setReady(true);
+      }
+      throw failure;
     }
-    setSession(publicProfile(account));
-    localStorage.removeItem("resonate.demo-session.v1");
+  }
+  useEffect(() => {
+    let active = true;
+    const lifecycle = lifetime.current;
+    lifecycle.active = true;
+    cloud.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) throw error;
+        if (active) return sync(data.session);
+      })
+      .catch((failure) => {
+        if (active) {
+          setError(failure.message);
+          setReady(true);
+        }
+      });
+    const { data } = cloud.auth.onAuthStateChange((event, auth) => {
+      setTimeout(() => {
+        if (active) sync(auth).catch(() => {});
+      }, 0);
+    });
+    const timer = setInterval(() => {
+      if (active)
+        refreshSharedData().catch((failure) => setError(failure.message));
+    }, 4000);
+    const onError = (event) => setError(event.detail);
+    window.addEventListener("resonate-cloud-error", onError);
+    return () => {
+      active = false;
+      lifecycle.active = false;
+      clearInterval(timer);
+      data.subscription.unsubscribe();
+      window.removeEventListener("resonate-cloud-error", onError);
+    };
+  }, []);
+  async function login({ email, password }) {
+    const data = checked(
+      await cloud.auth.signInWithPassword({ email: email.trim(), password }),
+    );
+    await sync(data.session);
   }
   async function register({ displayname, email, password }) {
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!displayname.trim()) throw new Error("Enter your display name.");
-    if (password.length < 8)
-      throw new Error("Use at least 8 characters for your password.");
-    const salt = Array.from(
-      crypto.getRandomValues(new Uint8Array(16)),
-      (byte) => byte.toString(16).padStart(2, "0"),
-    ).join("");
-    const passwordHash = await passwordDigest(password, salt);
-    const saved = accounts();
-    if (saved.some((account) => account.email === normalizedEmail))
-      throw new Error(
-        "An account with this email already exists on this browser. Log in instead.",
-      );
-    const account = {
-      id: salt,
-      displayname: displayname.trim(),
-      email: normalizedEmail,
-      bio: "",
-      city: "",
-      genres: [],
-      artists: ["", "", ""],
-      avatar: "",
-      salt,
-      passwordHash,
-    };
-    persist([...saved, account]);
-    begin(account);
-  }
-  async function login({ email, password }) {
-    const account = accounts().find(
-      (item) => item.email === email.trim().toLowerCase(),
+    const data = checked(
+      await cloud.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { displayname: displayname.trim() } },
+      }),
     );
-    if (
-      !account ||
-      (await passwordDigest(password, account.salt)) !== account.passwordHash
-    )
-      throw new Error(
-        "Email or password is incorrect. Accounts are saved on the browser where they were created.",
-      );
-    begin(account);
+    if (!data.session) return { needsConfirmation: true };
+    await sync(data.session);
+    return {};
   }
-  function updateProfile(changes) {
-    const saved = accounts();
-    const index = saved.findIndex((account) => account.id === session?.id);
-    if (index === -1)
-      throw new Error("Please log in again to save your profile.");
-    const allowed = {
+  async function updateProfile(changes) {
+    if (!session) throw Error("Log in to save your profile.");
+    const fields = {
       displayname: changes.displayname.trim(),
       bio: changes.bio.trim(),
       city: changes.city.trim(),
       genres: changes.genres,
-      artists: changes.artists.map((artist) => artist.trim()),
+      artists: changes.artists.map((value) => value.trim()),
       avatar: changes.avatar,
+      location: {
+        shareLevel: changes.city.trim() ? "city" : "none",
+        shareText: changes.city.trim(),
+      },
     };
-    if (!allowed.displayname) throw new Error("Enter your display name.");
-    const updated = { ...saved[index], ...allowed };
-    saved[index] = updated;
-    persist(saved);
-    setSession(publicProfile(updated));
+    if (!fields.displayname) throw Error("Enter your display name.");
+    const profile = checked(
+      await cloud
+        .from("profiles")
+        .update(fields)
+        .eq("id", session.id)
+        .select()
+        .single(),
+    );
+    setSession({ ...profile, email: session.email });
+    await refreshSharedData();
   }
-  function endDemoSession() {
-    try {
-      localStorage.removeItem(sessionKey);
-    } catch {
-      throw new Error(
-        "Could not log out. Allow browser storage and try again.",
-      );
-    }
+  async function endDemoSession() {
+    if (session) await flushCloudState(session.id);
+    checked(await cloud.auth.signOut());
+    accountId.current = null;
     setSession(null);
   }
   return (
-    <AuthContext.Provider
-      value={{ session, register, login, updateProfile, endDemoSession }}
+    <CloudContext.Provider
+      value={{
+        session,
+        login,
+        register,
+        updateProfile,
+        endDemoSession,
+        shared: true,
+      }}
     >
-      {children}
-    </AuthContext.Provider>
+      {error && (
+        <div role="alert" className="shared-error">
+          Shared connection: {error}{" "}
+          <button onClick={() => window.location.reload()}>Retry</button>
+        </div>
+      )}
+      {ready ? (
+        children
+      ) : (
+        <main className="shared-loading" aria-busy="true">
+          Connecting to Resonate…
+        </main>
+      )}
+    </CloudContext.Provider>
+  );
+}
+export function DemoAuthProvider({ children }) {
+  return cloudEnabled ? (
+    <CloudProvider>{children}</CloudProvider>
+  ) : (
+    <LocalProvider>{children}</LocalProvider>
   );
 }
 export function useDemoAuth() {
-  return useContext(AuthContext);
+  const remote = useContext(CloudContext);
+  const local = useLocalAuth();
+  return cloudEnabled ? remote : local;
 }
