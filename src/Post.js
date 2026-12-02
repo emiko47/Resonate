@@ -1,7 +1,4 @@
 import { useUserCollections } from "./CollectionHooks";
-import { cloud } from "./CloudClient";
-import { addSharedReply } from "./SharedData";
-import { useSharedVersion } from "./SharedData";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "./Icon";
@@ -211,7 +208,6 @@ function Discussion({
   );
 }
 export default function Post() {
-  useSharedVersion();
   const { postId, communityId } = useParams();
   const { session } = useDemoAuth();
   const community = getJsonItem(communitiesStorageKey).find(
@@ -274,19 +270,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
       return next;
     });
   }
-  useEffect(() => {
-    if (cloud) setComments(post.comments || []);
-  }, [post.comments]);
-  async function reply(parentId, text) {
-    if (cloud) {
-      if (!session) throw Error("Please log in to join this discussion.");
-      await addSharedReply(post.cloudId, parentId, text, session.id);
-      setReplyingTo(null);
-      setShowPostComposer(false);
-      setDiscussionOpen(true);
-      setNotice("Your reply was posted.");
-      return;
-    }
+  function reply(parentId, text) {
     const item = {
       id: `reply-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       username: author,
@@ -439,9 +423,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
         )}
         <div id="discussion-list" hidden={!discussionOpen}>
           <p className="discussion-storage-note">
-            {cloud
-              ? "Replies are shared across devices. Posting as"
-              : "Replies are saved in this browser. Posting as"}{" "}
+            Replies are saved in this browser. Posting as{" "}
             <strong>{author}</strong>.
           </p>
           <ol className="thread-list" aria-label="Post discussions">

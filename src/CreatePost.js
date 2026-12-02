@@ -1,5 +1,4 @@
-import { cloud } from "./CloudClient";
-import { createSharedPost, trackCreatedItem } from "./SharedData";
+import { trackCreatedItem } from "./CreatedItems";
 import { useDemoAuth } from "./DemoAuth";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -21,7 +20,6 @@ import {
 function CreatePost() {
   const navigate = useNavigate();
   const { session } = useDemoAuth();
-  const [posting, setPosting] = useState(false);
   const [params] = useSearchParams();
   const draftId = params.get("draft");
   const [initial] = useState(() =>
@@ -60,25 +58,13 @@ function CreatePost() {
     <form
       id="createPostRoot"
       className="composition-page"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
         if (!title.trim() || !content.trim()) {
           setError("Add a title and content before creating your post.");
           return;
         }
         try {
-          if (cloud) {
-            if (!session) throw Error("Please log in to create a post.");
-            setPosting(true);
-            const id = await createSharedPost(
-              communityId,
-              { title, content },
-              session.id,
-            );
-            if (initial?.id) removePostDraft(initial.id);
-            navigate(`/communities/${communityId}/${id}`);
-            return;
-          }
           if (initial?.id) removePostDraft(initial.id);
           const postId = `post-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
           community.posts.push({
@@ -172,11 +158,7 @@ function CreatePost() {
         </p>
         <div id="createPostActionsRow" className="creation-actions">
           <div className="creation-primary-actions">
-            <button
-              id="createPostCreateButton"
-              type="submit"
-              disabled={posting}
-            >
+            <button id="createPostCreateButton" type="submit">
               <Icon name="plus" size={18} />
               Create Post
             </button>

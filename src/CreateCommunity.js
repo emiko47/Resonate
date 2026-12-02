@@ -1,6 +1,3 @@
-import { cloud, checked } from "./CloudClient";
-import { refreshSharedData } from "./SharedData";
-import { useDemoAuth } from "./DemoAuth";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./cssfiles/createcommunity.css";
@@ -15,7 +12,6 @@ import {
 
 function CreateCommunity() {
   const navigate = useNavigate();
-  const { session } = useDemoAuth();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const allGenres = getJsonItem(genresStorageKey);
@@ -49,7 +45,7 @@ function CreateCommunity() {
     <form
       id="createCommunityRoot"
       className="composition-page"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
         if (!name.trim() || !description.trim()) {
           setError("Add a community name and description.");
@@ -59,30 +55,6 @@ function CreateCommunity() {
           setError(
             "Choose at least one genre to help people discover your community.",
           );
-          return;
-        }
-        if (cloud) {
-          try {
-            if (!session) throw Error("Log in to create a community.");
-            checked(
-              await cloud
-                .from("communities")
-                .insert({
-                  id: slug,
-                  owner_id: session.id,
-                  data: {
-                    id: slug,
-                    name: name.trim(),
-                    description: description.trim(),
-                    tags: genres,
-                  },
-                }),
-            );
-            await refreshSharedData();
-            navigate("/communities/" + slug);
-          } catch (failure) {
-            setError(failure.message);
-          }
           return;
         }
         // create community

@@ -1,4 +1,3 @@
-import { useSharedVersion } from "./SharedData";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./cssfiles/communities.css";
@@ -15,7 +14,6 @@ import {
 } from "./mockdata/MockDataStorage";
 
 function Communities() {
-  useSharedVersion();
   const [activeTab, setActiveTab] = useState(0);
   const [filterText, setFilterText] = useState(
     localStorage.getItem(communitiesTextFilterStorageKey) || "",

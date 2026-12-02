@@ -1,7 +1,6 @@
 import { useDemoAuth } from "./DemoAuth";
 import { useUserCollections } from "./CollectionHooks";
 import { toggleUserCollectionItem } from "./Functions";
-import { useSharedVersion } from "./SharedData";
 import { useState, useRef, useEffect } from "react";
 import ReactDOM from "react-dom";
 import Select from "react-select";
@@ -150,7 +149,6 @@ function UserInfo({ username }) {
   const { session } = useDemoAuth();
   const userId = session?.id || "guest";
   const [collections] = useUserCollections(userId);
-  useSharedVersion();
   const user = getJsonItem(usersStorageKey).find(
     (u) => u.username === username,
   );

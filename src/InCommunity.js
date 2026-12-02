@@ -1,4 +1,3 @@
-import { useSharedVersion } from "./SharedData";
 import { useState, useEffect } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import "./cssfiles/incommunity.css";
@@ -17,7 +16,6 @@ import {
 import { countComments } from "./Post";
 
 function Community() {
-  useSharedVersion();
   const { communityId } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();

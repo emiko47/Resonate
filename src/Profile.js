@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import BackButton from "./BackButton";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
-import { cloudEnabled } from "./CloudClient";
 import { useDemoAuth } from "./DemoAuth";
 import "./cssfiles/profile.css";
 const genreOptions = [
@@ -124,11 +123,7 @@ function ProfileEditor({ session, updateProfile }) {
         <small>JPG, PNG or WebP · up to 500 KB</small>
         <div className="profile-local-note">
           <Icon name="save" size={17} />
-          <span>
-            {cloudEnabled
-              ? "Your profile is saved across devices."
-              : "Your profile stays on this browser."}
-          </span>
+          <span>Your profile stays on this browser.</span>
         </div>
       </section>
       <div className="profile-details">

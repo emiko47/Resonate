@@ -1,4 +1,3 @@
-import { useSharedVersion } from "./SharedData";
 import BackButton from "./BackButton";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -18,7 +17,6 @@ import {
 import { dateLabel, timeLabel } from "./mockdata/Events";
 
 function Search() {
-  useSharedVersion();
   const [filterGenres, setFilterGenres] = useState(
     getJsonItem(searchGenreFilterStorageKey) || [],
   );

@@ -1,11 +1,5 @@
+import { trackCreatedItem } from "./CreatedItems";
 import { readCollectionCache, writeCollectionCache } from "./CollectionStore";
-import { cloud } from "./CloudClient";
-import {
-  saveCloudState,
-  addSharedReview,
-  cloudError,
-  trackCreatedItem,
-} from "./SharedData";
 function formatTimeAgo(timestamp) {
   const ms = new Date() - new Date(timestamp);
   const seconds = Math.floor(ms / 1000);
@@ -104,7 +98,6 @@ function readExploreProgress(userId = "guest") {
 }
 
 function writeExploreProgress(userId = "guest", progress = {}) {
-  saveCloudState(userId, "progress", progress);
   try {
     localStorage.setItem(
       `${exploreProgressPrefix}.${encodeURIComponent(userId)}`,
@@ -119,10 +112,6 @@ function readItemReviews(itemId) {
 }
 
 function addItemReview(itemId, review) {
-  if (cloud) {
-    addSharedReview(itemId, review).catch(cloudError);
-    return [...readItemReviews(itemId), review];
-  }
   const allReviews = readStoredObject(exploreReviewsKey);
   const itemReviews = Array.isArray(allReviews[itemId])
     ? allReviews[itemId]
@@ -178,7 +167,6 @@ function toggleUserCollectionItem(userId, collectionName, itemId, itemRecord) {
 
   writeCollectionCache(userId, nextCollections);
 
-  saveCloudState(userId, "collections", nextCollections);
   return nextCollections;
 }
 

@@ -12,7 +12,7 @@ export function safeReturnPath(value) {
     : "/";
 }
 export default function AccountAccess({ signup = false }) {
-  const { session, register, login, shared } = useDemoAuth();
+  const { session, register, login } = useDemoAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const destination = safeReturnPath(params.get("next") || "/myprofile");
@@ -23,14 +23,12 @@ export default function AccountAccess({ signup = false }) {
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setPassword("");
     setConfirm("");
     setError("");
     setShowPassword(false);
-    setConfirmation("");
   }, [signup]);
   async function submit(event) {
     event.preventDefault();
@@ -39,16 +37,10 @@ export default function AccountAccess({ signup = false }) {
       return setError("Your passwords do not match.");
     setBusy(true);
     try {
-      const result = await (signup
+      await (signup
         ? register({ displayname, email, password })
         : login({ email, password }));
-      if (result?.needsConfirmation) {
-        setConfirmation(
-          "Check your email to confirm your account, then log in.",
-        );
-        setPassword("");
-        setConfirm("");
-      } else navigate(destination, { replace: true });
+      navigate(destination, { replace: true });
     } catch (failure) {
       setError(failure.message || "Could not sign in. Please try again.");
     } finally {
@@ -95,11 +87,6 @@ export default function AccountAccess({ signup = false }) {
               Continue as {session.displayname}
               <Icon name="arrow" size={17} />
             </Link>
-          )}
-          {confirmation && (
-            <p role="status" className="account-subtitle">
-              {confirmation}
-            </p>
           )}
           <form onSubmit={submit}>
             <fieldset disabled={busy}>
@@ -192,13 +179,9 @@ export default function AccountAccess({ signup = false }) {
             </Link>
           </p>
           <p className="account-footnote">
-            {shared
-              ? "Your account and profile are shared across devices."
-              : "Your account is saved on this browser only."}
+            Your account is saved on this browser only.
             <br />
-            {shared
-              ? "Sign up and start exploring immediately. Use a unique password."
-              : "Clearing browser data removes it. Use a unique password."}
+            Clearing browser data removes it. Use a unique password.
           </p>
         </div>
       </section>

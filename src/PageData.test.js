@@ -8,10 +8,6 @@ const Communities = require("./Communities").default;
 const Search = require("./Search").default;
 const { TagList, UserInfo } = require("./CommonComponents");
 const { stringToColour } = require("./Functions");
-const {
-  normalizeSharedCommunity,
-  normalizeSharedProfile,
-} = require("./SharedData");
 beforeEach(() => localStorage.clear());
 test("community pages render stale cached null tags without crashing", () => {
   localStorage.setItem(
@@ -63,27 +59,6 @@ test("search with no user match stays usable", () => {
     </MemoryRouter>,
   );
   expect(screen.getByText("No users match your search")).toBeInTheDocument();
-});
-test("shared records normalize invalid lists and absent location data", () => {
-  expect(
-    normalizeSharedCommunity({
-      id: "group",
-      data: { tags: [null, undefined, 42, "Jazz", ""] },
-    }).tags,
-  ).toEqual(["Jazz"]);
-  expect(
-    normalizeSharedProfile({
-      id: "user",
-      genres: null,
-      artists: null,
-      city: "Calgary",
-    }),
-  ).toMatchObject({
-    genres: [],
-    topArists: [],
-    location: { shareText: "Calgary" },
-  });
-  expect(() => stringToColour(null)).not.toThrow();
 });
 test("tag lists accept missing values and user cards accept optional profile fields", () => {
   const view = render(<TagList names={null} />);
