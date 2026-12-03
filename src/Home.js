@@ -1,159 +1,341 @@
-import React, { useRef } from "react";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./cssfiles/home.css";
 import { TagList } from "./CommonComponents";
-import { formatTimeAgo } from "./Functions";
-import { Link, useNavigate } from "react-router-dom";
+import { useDemoAuth } from "./DemoAuth";
+import {
+  formatTimeAgo,
+  readUserCollections,
+  toggleUserCollectionItem,
+} from "./Functions";
 import Icon from "./Icon";
+import { communitiesData } from "./mockdata/Communities";
+import {
+  communitiesStorageKey,
+  getJsonItem,
+} from "./mockdata/MockDataStorage";
+import { dateLabel, sampleEvents, timeLabel } from "./mockdata/Events";
 
-const communityPosts = [
+const featuredTracks = [
   {
     id: 1,
-    title: "My review of this album",
-    username: "Rayan",
-    avatar: "https://img.icons8.com/ios/50/user.png",
-    commentsCount: 100,
-    time: Date.now() - 2 * 60 * 60 * 1000, // 2 hours ago
-    tags: ["Pop", "Rap"],
-  },
-  {
-    id: 2,
-    title: "My review of this album",
-    username: "Sam",
-    avatar: "https://img.icons8.com/ios/50/user.png",
-    commentsCount: 100,
-    time: Date.now() - 2 * 60 * 60 * 1000,
-    tags: ["Pop", "Rap"],
+    type: "song",
+    title: "Middle Child",
+    artist: "J. Cole",
+    genre: "Rap",
+    niche: "Heavy 808s",
+    reason: "Matches your Hip-Hop & Rap tags",
   },
   {
     id: 3,
-    title: "My review of this album",
-    username: "Jordan",
-    avatar: "https://img.icons8.com/ios/50/user.png",
-    commentsCount: 100,
-    time: Date.now() - 2 * 60 * 60 * 1000,
-    tags: ["Pop", "Rap"],
+    type: "song",
+    title: "Nights",
+    artist: "Frank Ocean",
+    genre: "Pop",
+    niche: "Alt-R&B",
+    reason: "Popular in 2000s & Indie circles",
+  },
+  {
+    id: 5,
+    type: "song",
+    title: "Self Care",
+    artist: "Mac Miller",
+    genre: "Rap",
+    niche: "Jazz Rap",
+    reason: "Trending in Calgary listeners",
   },
 ];
 
-const eventsNearYou = [
-  {
-    id: "sf",
-    title: "Performance at Steven Ave",
-    image: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea",
-    day: "Saturday",
-    time: "7 pm",
-    reason: "Because you follow DJ",
-  },
-  {
-    id: "dj",
-    image: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea",
-    title: "Performance at Steven Ave",
-    day: "Saturday",
-    time: "7 pm",
-    reason: "Because you follow DJ",
-  },
-];
+function countNestedComments(comments = []) {
+  return comments.reduce(
+    (total, comment) => total + 1 + countNestedComments(comment.comments),
+    0,
+  );
+}
+
+function getLiveCommunities() {
+  const stored = getJsonItem(communitiesStorageKey);
+  return Array.isArray(stored) && stored.length > 0 ? stored : communitiesData;
+}
 
 function Home() {
   const navigate = useNavigate();
-  const postsTrackRef = useRef(null);
-  const eventsTrackRef = useRef(null);
+  const { session } = useDemoAuth();
+  const userId = session?.id || "guest";
+  const displayName = session?.displayname || "Rayan";
+
+  const [communities] = useState(() => getLiveCommunities());
+  const [collections, setCollections] = useState(() =>
+    readUserCollections(userId),
+  );
+  const [statusNotice, setStatusNotice] = useState("");
+
+  // Flatten all posts across live communities, sort newest first, and take the top 3
+  const featuredDiscussions = communities
+    .flatMap((comm) =>
+      (comm.posts || []).map((post) => ({
+        ...post,
+        communityId: comm.id,
+        communityName: comm.name,
+        tags: comm.tags,
+        commentCount: countNestedComments(post.comments),
+      })),
+    )
+    .sort((a, b) => (b.time || 0) - (a.time || 0))
+    .slice(0, 3);
+
+  const isTrackSaved = (trackId) =>
+    (collections.savedMusic || []).some((entry) => {
+      const savedId = entry && typeof entry === "object" ? entry.id : entry;
+      return String(savedId) === String(trackId);
+    });
+
+  const handleToggleTrack = (event, track) => {
+    event.stopPropagation();
+    const currentlySaved = isTrackSaved(track.id);
+    const updated = toggleUserCollectionItem(userId, "savedMusic", track.id, {
+      ...track,
+      label: track.title,
+    });
+    setCollections(updated);
+    setStatusNotice(
+      currentlySaved
+        ? `Removed "${track.title}" from My Collections.`
+        : `Saved "${track.title}" to My Collections.`,
+    );
+  };
 
   return (
     <div id="homeRoot">
-      <section className="home-hero" aria-label="Welcome to Resonate">
-        <div>
+      {/* Compact Context-Aware Welcome Header */}
+      <section className="home-banner" aria-label="Welcome to Resonate">
+        <div className="home-banner-copy">
           <span className="eyebrow">MADE FOR YOUR KIND OF MUSIC</span>
-          <h1>
-            Find your sound.
-            <br />
-            Find your people.
-          </h1>
+          <h1>Welcome back, {displayName}</h1>
           <p>
-            A home for niche sounds, local discoveries, and the people who get
-            your music.
+            Discover niche tracks, jump into local Calgary discussions, and track
+            upcoming independent shows.
           </p>
-          <button type="button" onClick={() => navigate("/exploremusic")}>
-            <Icon name="explore" size={17} />
-            Explore Music
-            <Icon name="arrow" size={16} />
-          </button>
         </div>
-        <img className="hero-art" src="/assets/music-art.svg" alt="" />
+
         <img className="hero-wave" src="/assets/sound-wave.svg" alt="" />
       </section>
-      <section className="homeSection">
-        <div className="homeSectionHeader">
-          <span className="homeSectionTitle">What&apos;s New</span>
-          <Link to="/communities">
-            Find your community <Icon name="arrow" size={15} />
-          </Link>
-        </div>
-        <div className="homeCarouselTrack" ref={postsTrackRef}>
-          {communityPosts.map((post) => (
-            <button
-              key={`${post.id}`}
-              type="button"
-              className="homeCard postCard"
-              onClick={() => navigate("/communities/example/123")}
-            >
-              <div className="postCardHeader">
-                <img
-                  src={post.avatar}
-                  alt={post.username}
-                  className="postCardAvatar"
-                />
-                <span className="postCardTitle">{post.title}</span>
-              </div>
 
-              <div className="postCardMeta">
-                <span>
-                  <Icon name="chat" size={13} /> {post.commentsCount} comments
+      {statusNotice && (
+        <div className="home-status-bar" role="status" aria-live="polite">
+          <span>{statusNotice}</span>
+          <button type="button" onClick={() => setStatusNotice("")}>
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Main 2-Column Asymmetric Dashboard */}
+      <div className="home-grid">
+        {/* LEFT COLUMN: Music Picks + Active Discussions */}
+        <div className="home-main-col">
+          {/* Section 1: Fresh Tracks For You */}
+          <section className="homeSection" aria-labelledby="home-tracks-heading">
+            <div className="homeSectionHeader">
+              <div>
+                <h2 id="home-tracks-heading" className="homeSectionTitle">
+                  Fresh Niche Picks
+                </h2>
+                <span className="homeSectionSub">
+                  Curated tracks from genres you follow
                 </span>
-                <span>{formatTimeAgo(post.time)}</span>
               </div>
+              <Link to="/exploremusic" className="homeSectionLink">
+                Open catalog <Icon name="arrow" size={14} />
+              </Link>
+            </div>
 
-              <div className="postCardTags">
-                <TagList names={post.tags} />
+            <div className="home-tracks-grid">
+              {featuredTracks.map((track) => {
+                const saved = isTrackSaved(track.id);
+                return (
+                  <article
+                    key={track.id}
+                    className="home-track-card"
+                    onClick={() => navigate("/exploremusic")}
+                  >
+                    <div className="home-track-top">
+                      <div className="home-track-disc" aria-hidden="true">
+                        ♪
+                      </div>
+                      <button
+                        type="button"
+                        className={`home-save-pill ${saved ? "is-saved" : ""}`}
+                        aria-pressed={saved}
+                        aria-label={
+                          saved
+                            ? `Remove ${track.title} from saved music`
+                            : `Save ${track.title} to collections`
+                        }
+                        onClick={(e) => handleToggleTrack(e, track)}
+                      >
+                        {saved ? "Saved ✓" : "+ Save"}
+                      </button>
+                    </div>
+
+                    <div className="home-track-info">
+                      <h3>{track.title}</h3>
+                      <p className="home-track-artist">{track.artist}</p>
+                    </div>
+
+                    <div className="home-track-footer">
+                      <TagList names={[track.genre, track.niche]} />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Section 2: What's New in Communities */}
+          <section className="homeSection" aria-labelledby="home-posts-heading">
+            <div className="homeSectionHeader">
+              <div>
+                <h2 id="home-posts-heading" className="homeSectionTitle">
+                  What&apos;s New in Communities
+                </h2>
+                <span className="homeSectionSub">
+                  Recent threads from your joined boards
+                </span>
               </div>
-            </button>
-          ))}
-        </div>
-      </section>
+              <Link to="/communities" className="homeSectionLink">
+                All communities <Icon name="arrow" size={14} />
+              </Link>
+            </div>
 
-      <section className="homeSection">
-        <div className="homeSectionHeader">
-          <span className="homeSectionTitle">Events Near You</span>
-          <Link to="/events">
-            View all events <Icon name="arrow" size={15} />
-          </Link>
+            <div className="home-feed-list">
+              {featuredDiscussions.map((post) => (
+                <button
+                  key={`${post.communityId}-${post.id}`}
+                  type="button"
+                  className="home-discussion-card"
+                  onClick={() =>
+                    navigate(`/communities/${post.communityId}/${post.id}`)
+                  }
+                >
+                  <div className="home-discussion-top">
+                    <span className="home-community-pill">
+                      {post.communityName}
+                    </span>
+                    <span className="home-meta-dot">·</span>
+                    <span className="home-meta-text">
+                      Posted by <strong>{post.username}</strong>
+                    </span>
+                    <span className="home-meta-time">
+                      {formatTimeAgo(post.time)}
+                    </span>
+                  </div>
+
+                  <h3 className="home-discussion-title">{post.name}</h3>
+                  <p className="home-discussion-excerpt">
+                    {post.body.slice(0, 135)}
+                    {post.body.length > 135 ? "..." : ""}
+                  </p>
+
+                  <div className="home-discussion-footer">
+                    <TagList names={post.tags} />
+                    <span className="home-comment-count">
+                      <Icon name="chat" size={13} /> {post.commentCount}{" "}
+                      comments
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
 
-        <div className="homeCarouselTrack" ref={eventsTrackRef}>
-          {eventsNearYou.map((event) => (
-            <button
-              key={event.id}
-              type="button"
-              className="homeCard eventCard"
-              onClick={() => navigate("/events")}
-            >
-              <span className="eventCardTitle">{event.title}</span>
-              <div className="eventCardBody">
-                <img
-                  src={event.image}
-                  alt={event.title}
-                  className="eventCardImage"
-                />
-                <div className="eventCardDateTime">
-                  <span>{event.day}</span>
-                  <span>{event.time}</span>
-                </div>
+        {/* RIGHT COLUMN: Events Near You + Communities Quick-Jump */}
+        <aside className="home-side-col" aria-label="Local events and boards">
+          {/* Events Near You */}
+          <section className="homeSection" aria-labelledby="home-events-heading">
+            <div className="homeSectionHeader">
+              <div>
+                <h2 id="home-events-heading" className="homeSectionTitle">
+                  Events Near You
+                </h2>
+                <span className="homeSectionSub">Calgary, AB</span>
               </div>
-              <span className="eventCardReason">{event.reason}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+              <Link to="/events" className="homeSectionLink">
+                Map view <Icon name="arrow" size={14} />
+              </Link>
+            </div>
+
+            <div className="home-events-stack">
+              {sampleEvents.slice(0, 3).map((ev) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  className="home-event-card"
+                  onClick={() => navigate(`/events?event=${ev.id}`)}
+                >
+                  <div className="home-event-date">
+                    <span>{dateLabel(ev.date, { month: "short" })}</span>
+                    <strong>{dateLabel(ev.date, { day: "numeric" })}</strong>
+                  </div>
+
+                  <div className="home-event-details">
+                    <div className="home-event-title-row">
+                      <h3>{ev.title}</h3>
+                      {ev.match && (
+                        <span className="home-match-badge">
+                          {ev.match}% match
+                        </span>
+                      )}
+                    </div>
+                    <p className="home-event-venue">
+                      {ev.location} · {timeLabel(ev.time)}
+                    </p>
+                    <div className="home-event-bottom">
+                      <TagList names={ev.genres} />
+                      <span className="home-attending-text">
+                        {ev.count} going
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Active Communities Quick-Jump */}
+          <section
+            className="homeSection home-communities-box"
+            aria-labelledby="home-comm-heading"
+          >
+            <div className="homeSectionHeader">
+              <h2 id="home-comm-heading" className="homeSectionTitle">
+                Active Boards
+              </h2>
+              <Link to="/communities" className="homeSectionLink">
+                Browse <Icon name="arrow" size={14} />
+              </Link>
+            </div>
+
+            <div className="home-comm-list">
+              {communities.slice(0, 3).map((comm) => (
+                <button
+                  key={comm.id}
+                  type="button"
+                  className="home-comm-row"
+                  onClick={() => navigate(`/communities/${comm.id}`)}
+                >
+                  <div>
+                    <strong>{comm.name}</strong>
+                    <small>{(comm.posts || []).length} posts</small>
+                  </div>
+                  <TagList names={comm.tags} />
+                </button>
+              ))}
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
