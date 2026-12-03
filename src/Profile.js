@@ -39,10 +39,10 @@ function ProfileEditor({ session, updateProfile }) {
     setMessage("");
     setError("");
   }
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
     try {
-      updateProfile(draft);
+      await updateProfile(draft);
       setSaved(draft);
       setError("");
       setMessage("Your profile has been saved.");

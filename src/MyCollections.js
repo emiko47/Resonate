@@ -1,6 +1,7 @@
+import { useUserCollections } from "./CollectionHooks";
 import { useState } from "react";
 import { useDemoAuth } from "./DemoAuth";
-import { readUserCollections, toggleUserCollectionItem } from "./Functions";
+import { toggleUserCollectionItem } from "./Functions";
 import { communitiesData } from "./mockdata/Communities";
 import { communitiesStorageKey, getJsonItem } from "./mockdata/MockDataStorage";
 import "./cssfiles/mycollections.css";
@@ -10,12 +11,15 @@ const collectionTabs = [
   { id: "discussions", label: "Discussions" },
   { id: "reviews", label: "Reviews" },
   { id: "music", label: "Music" },
+  { id: "likes", label: "Liked songs" },
+  { id: "created", label: "My creations" },
   { id: "taxonomy", label: "Genres & niches" },
   { id: "following", label: "Following" },
 ];
 
 function itemId(entry) {
-  if (typeof entry === "string" || typeof entry === "number") return String(entry);
+  if (typeof entry === "string" || typeof entry === "number")
+    return String(entry);
   if (entry?.id) return String(entry.id);
   if (entry?.communityId && entry?.postId) {
     return `${entry.communityId}:${entry.postId}`;
@@ -72,11 +76,34 @@ function group(id, title, description, items) {
 }
 
 function MyCollectionsPage({ userId }) {
-  const [collections, setCollections] = useState(() => readUserCollections(userId));
+  const [collections, setCollections] = useUserCollections(userId);
   const [activeTab, setActiveTab] = useState("all");
   const itemsById = collections.itemsById || {};
 
+  const createdPosts = discussionEntries(
+    collections.createdPosts,
+    itemsById,
+  ).map((item) => ({ ...item, collectionKey: "createdPosts", kind: "Post" }));
   const groups = [
+    group(
+      "likes",
+      "Liked songs",
+      "Songs you gave a like.",
+      savedEntries(collections.likedSongs, itemsById, "likedSongs"),
+    ),
+    group("created", "My creations", "Posts, reviews and events you created.", [
+      ...createdPosts,
+      ...savedEntries(
+        collections.createdReviews,
+        itemsById,
+        "createdReviews",
+      ).map((item) => ({ ...item, kind: "Review" })),
+      ...savedEntries(
+        collections.createdEvents,
+        itemsById,
+        "createdEvents",
+      ).map((item) => ({ ...item, kind: "Event" })),
+    ]),
     group(
       "discussions",
       "Saved discussions",
@@ -101,31 +128,39 @@ function MyCollectionsPage({ userId }) {
       "Music worlds you want to return to.",
       [
         ...savedEntries(collections.savedGenres, itemsById, "savedGenres"),
-        ...savedEntries(collections.savedSubgenres, itemsById, "savedSubgenres"),
+        ...savedEntries(
+          collections.savedSubgenres,
+          itemsById,
+          "savedSubgenres",
+        ),
         ...savedEntries(collections.savedNiches, itemsById, "savedNiches"),
       ],
     ),
-    group(
-      "following",
-      "Following",
-      "Artists and listeners you follow.",
-      [
-        ...savedEntries(collections.followedArtists, itemsById, "followedArtists").map(
-          (entry) => ({ ...entry, kind: "Artist" }),
-        ),
-        ...savedEntries(collections.followedUsers, itemsById, "followedUsers").map(
-          (entry) => ({
-            ...entry,
-            kind: "Listener",
-            label:
-              entry.label || entry.displayname || entry.username || `Listener ${entry.id}`,
-          }),
-        ),
-      ],
-    ),
+    group("following", "Following", "Artists and listeners you follow.", [
+      ...savedEntries(
+        collections.followedArtists,
+        itemsById,
+        "followedArtists",
+      ).map((entry) => ({ ...entry, kind: "Artist" })),
+      ...savedEntries(
+        collections.followedUsers,
+        itemsById,
+        "followedUsers",
+      ).map((entry) => ({
+        ...entry,
+        kind: "Listener",
+        label:
+          entry.label ||
+          entry.displayname ||
+          entry.username ||
+          `Listener ${entry.id}`,
+      })),
+    ]),
   ];
   const visibleGroups =
-    activeTab === "all" ? groups : groups.filter((item) => item.id === activeTab);
+    activeTab === "all"
+      ? groups
+      : groups.filter((item) => item.id === activeTab);
 
   function removeItem(item) {
     if (!item.collectionKey || !item.id) return;
@@ -134,7 +169,10 @@ function MyCollectionsPage({ userId }) {
     );
   }
 
-  const totalItems = groups.reduce((total, item) => total + item.items.length, 0);
+  const totalItems = groups.reduce(
+    (total, item) => total + item.items.length,
+    0,
+  );
 
   return (
     <main className="collectionsPage">
@@ -143,7 +181,7 @@ function MyCollectionsPage({ userId }) {
           <p className="collectionsEyebrow">Your listening life</p>
           <h1>My Collections</h1>
         </div>
-        <span className="collectionsCount">{totalItems} saved items</span>
+        <span className="collectionsCount">{totalItems} items</span>
       </header>
 
       <nav className="collectionTabs" aria-label="Collection categories">
@@ -185,11 +223,17 @@ function MyCollectionsPage({ userId }) {
                     key={`${collection.id}-${item.id}`}
                   >
                     {item.image && (
-                      <img className="collectionArtwork" src={item.image} alt="" />
+                      <img
+                        className="collectionArtwork"
+                        src={item.image}
+                        alt=""
+                      />
                     )}
                     <div className="collectionItemText">
                       <span className="collectionItemKind">
-                        {item.kind || item.type || collection.title.replace(/s$/, "")}
+                        {item.kind ||
+                          item.type ||
+                          collection.title.replace(/s$/, "")}
                       </span>
                       <strong>
                         {item.label || item.title || `Saved item ${item.id}`}
@@ -208,7 +252,11 @@ function MyCollectionsPage({ userId }) {
                         </a>
                       )}
                       {item.sourceUrl && (
-                        <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+                        <a
+                          href={item.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
                           Listen
                         </a>
                       )}

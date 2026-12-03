@@ -1,3 +1,4 @@
+import { useUserCollections } from "./CollectionHooks";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "./Icon";
@@ -5,15 +6,18 @@ import { useDemoAuth } from "./DemoAuth";
 import {
   formatTimeAgo,
   formatTimeAgoOrDate,
-  readUserCollections,
   toggleUserCollectionItem,
 } from "./Functions";
 import { User } from "./CommonComponents";
-import { getJsonItem, communitiesStorageKey, setJsonItem } from "./mockdata/MockDataStorage";
+import {
+  getJsonItem,
+  communitiesStorageKey,
+  setJsonItem,
+} from "./mockdata/MockDataStorage";
 import "./cssfiles/post.css";
 
 export function countComments(comments) {
-  return comments.reduce(
+  return (Array.isArray(comments) ? comments : []).reduce(
     (total, comment) => total + 1 + countComments(comment.comments || []),
     0,
   );
@@ -47,7 +51,7 @@ function ReplyComposer({ target, onSubmit, onCancel, autoFocus = false }) {
   return (
     <form
       className="thread-composer"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
         if (!text.trim()) {
           setError("Write a reply before posting.");
@@ -128,9 +132,7 @@ function Discussion({
               <>
                 {" "}
                 ·{" "}
-                <a href={`#comment-${parent.id}`}>
-                  Reply to {parent.username}
-                </a>
+                <a href={`#comment-${parent.id}`}>Reply to {parent.username}</a>
               </>
             )}
           </span>
@@ -208,39 +210,34 @@ function Discussion({
 export default function Post() {
   const { postId, communityId } = useParams();
   const { session } = useDemoAuth();
-  const community = getJsonItem(communitiesStorageKey).find(c => c.id === communityId);
+  const community = getJsonItem(communitiesStorageKey).find(
+    (c) => c.id === communityId,
+  );
   if (community === undefined) {
-    return (
-      <div>
-        Community {communityId} does not exist.
-      </div>
-    )
+    return <div>Community {communityId} does not exist.</div>;
   }
   const post = community.posts.find((post) => String(post.id) === postId);
   if (post === undefined) {
-    return (
-      <div>
-        Post {post} does not exist.
-      </div>
-    )
+    return <div>Post {post} does not exist.</div>;
   }
   return (
     <PostDiscussion
-      key={`${communityId}/${postId}`}
+      key={`${communityId}/${postId}/${session?.id || "guest"}`}
       post={post}
       communityId={communityId}
-      author={session?.displayname || "Guest listener"}
+      author={session?.username || session?.displayname || "Guest listener"}
     />
   );
 }
 function PostDiscussion({ post, communityId, storageKey, author }) {
   const { session } = useDemoAuth();
-  const userId = session?.email || "guest";
+  const userId = session?.id || "guest";
   const savedDiscussionId = `${communityId}:${post.id}`;
-  const [isSaved, setIsSaved] = useState(() =>
-    (readUserCollections(userId).savedDiscussions || []).some((entry) =>
-      typeof entry === "string" ? entry === savedDiscussionId : entry?.id === savedDiscussionId,
-    ),
+  const [collections] = useUserCollections(userId);
+  const isSaved = collections.savedDiscussions.some((entry) =>
+    typeof entry === "string"
+      ? entry === savedDiscussionId
+      : entry?.id === savedDiscussionId,
   );
   const commentData = Array.isArray(post.comments) ? post.comments : [];
   const [comments, setComments] = useState(() => {
@@ -260,7 +257,9 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
   const discussionHeading = useRef(null);
   useEffect(() => {
     const communities = getJsonItem(communitiesStorageKey);
-    communities.find(c => c.id === communityId).posts.find((p) => p.id === post.id).comments = comments;
+    communities
+      .find((c) => c.id === communityId)
+      .posts.find((p) => p.id === post.id).comments = comments;
     setJsonItem(communitiesStorageKey, communities);
   }, [comments, post, communityId]);
   function toggle(id) {
@@ -345,14 +344,18 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
             aria-label={`${isSaved ? "Remove" : "Save"} discussion ${post.name}`}
             aria-pressed={isSaved}
             onClick={() => {
-              toggleUserCollectionItem(userId, "savedDiscussions", savedDiscussionId, {
-                id: savedDiscussionId,
-                type: "discussion",
-                label: post.name,
-                communityId,
-                postId: String(post.id),
-              });
-              setIsSaved((value) => !value);
+              toggleUserCollectionItem(
+                userId,
+                "savedDiscussions",
+                savedDiscussionId,
+                {
+                  id: savedDiscussionId,
+                  type: "discussion",
+                  label: post.name,
+                  communityId,
+                  postId: String(post.id),
+                },
+              );
             }}
           >
             <Icon name="bookmark" size={15} />
@@ -382,8 +385,8 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
               Discussions <span>{comments.length}</span>
             </h2>
             <p>
-              Read each thread from top to bottom. Replies sit beneath the person
-              they answer, in posting order.
+              Read each thread from top to bottom. Replies sit beneath the
+              person they answer, in posting order.
             </p>
           </div>
           <div className="discussion-tools">

@@ -1,15 +1,25 @@
+import { trackCreatedItem } from "./CreatedItems";
+import { useDemoAuth } from "./DemoAuth";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import "./cssfiles/createpost.css";
 import BackButton from "./BackButton";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
-import { getJsonItem, setJsonItem, communitiesStorageKey } from "./mockdata/MockDataStorage";
-import { readPostDrafts, savePostDraft, removePostDraft } from "./PostDraftStorage";
-
+import {
+  getJsonItem,
+  setJsonItem,
+  communitiesStorageKey,
+} from "./mockdata/MockDataStorage";
+import {
+  readPostDrafts,
+  savePostDraft,
+  removePostDraft,
+} from "./PostDraftStorage";
 
 function CreatePost() {
   const navigate = useNavigate();
+  const { session } = useDemoAuth();
   const [params] = useSearchParams();
   const draftId = params.get("draft");
   const [initial] = useState(() =>
@@ -18,15 +28,12 @@ function CreatePost() {
   const [title, setTitle] = useState(initial?.title || "");
   const [content, setContent] = useState(initial?.content || "");
   const [error, setError] = useState("");
-  const communityId = initial?.communityId || params.get("community");
+  const communityId =
+    initial?.communityId || params.get("community") || "calgary-rap";
   const communities = getJsonItem(communitiesStorageKey);
-  const community = communities.find((c) => c.id === communityId)
+  const community = communities.find((c) => c.id === communityId);
   if (community === undefined) {
-    return (
-      <div>
-        Community {communityId} does not exist.
-      </div>
-    )
+    return <div>Community {communityId} does not exist.</div>;
   }
   const draftCount = readPostDrafts().length;
   const dirty = Boolean(title || content);
@@ -63,12 +70,22 @@ function CreatePost() {
           community.posts.push({
             id: postId,
             name: title,
-            username: "user",   // TODO
+            username:
+              session?.username || session?.displayname || "Guest listener",
             body: content,
             time: Date.now(),
-            comments: []
-          })
+            comments: [],
+          });
           setJsonItem(communitiesStorageKey, communities);
+          trackCreatedItem(session?.id || "guest", "createdPosts", postId, {
+            id: postId,
+            type: "post",
+            label: title.trim(),
+            description: content.trim(),
+            communityId,
+            postId,
+            href: `/communities/${communityId}/${postId}`,
+          });
           navigate(`/communities/${communityId}/${postId}`);
         } catch {
           setError("Could not update your saved draft. Please try again.");

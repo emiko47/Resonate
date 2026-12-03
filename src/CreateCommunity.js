@@ -3,7 +3,12 @@ import { useNavigate } from "react-router-dom";
 import "./cssfiles/createcommunity.css";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
-import { communitiesStorageKey, genresStorageKey, getJsonItem, setJsonItem } from "./mockdata/MockDataStorage";
+import {
+  communitiesStorageKey,
+  genresStorageKey,
+  getJsonItem,
+  setJsonItem,
+} from "./mockdata/MockDataStorage";
 
 function CreateCommunity() {
   const navigate = useNavigate();
@@ -58,17 +63,17 @@ function CreateCommunity() {
           name: name,
           description: description,
           tags: genres,
-          posts: []
-        }
+          posts: [],
+        };
         const allCommunities = getJsonItem(communitiesStorageKey);
         allCommunities.push(communityData);
         setJsonItem(communitiesStorageKey, allCommunities);
         // create missing genres
         let newGenres = false;
-        for (let i=0; i<genres.length; i++) {
+        for (let i = 0; i < genres.length; i++) {
           if (!allGenres.includes(genres[i])) {
             newGenres = true;
-            allGenres.push(genres[i])
+            allGenres.push(genres[i]);
           }
         }
         if (newGenres) {

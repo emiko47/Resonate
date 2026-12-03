@@ -5,7 +5,61 @@ global.TextEncoder = require("util").TextEncoder;
 jest.mock("react-router-dom", () => jest.requireActual("react-router"));
 const { MemoryRouter, Routes, Route } = require("react-router-dom");
 const Post = require("./Post").default;
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  const users = ["User 1", "User 2", "User 3", "User 4"].map((username) => ({
+    username,
+    displayname: username,
+    location: { shareText: "Canada" },
+    bio: "Sample listener",
+    genres: [],
+    topArists: [],
+  }));
+  localStorage.setItem("resonate.users", JSON.stringify(users));
+  localStorage.setItem(
+    "resonate.communities",
+    JSON.stringify([
+      {
+        id: "calgary-rap",
+        name: "Calgary Rap",
+        posts: [
+          {
+            id: 1,
+            name: "My thoughts about this song",
+            body: "A music discussion",
+            username: "User 1",
+            time: Date.now(),
+            comments: [
+              {
+                id: "first",
+                username: "User 1",
+                text: "I agree!",
+                time: Date.now(),
+                comments: [
+                  {
+                    id: "second",
+                    username: "User 2",
+                    text: "Another thought",
+                    time: Date.now(),
+                    comments: [],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: 2,
+            name: "What happened to that unreleased track?",
+            body: "Another post",
+            username: "User 3",
+            time: Date.now(),
+            comments: [],
+          },
+        ],
+      },
+    ]),
+  );
+});
 function setup(postId = "1") {
   return render(
     <MemoryRouter initialEntries={[`/communities/calgary-rap/${postId}`]}>
@@ -114,6 +168,7 @@ test("a post can be saved to and removed from My Collections", () => {
     }),
   );
   expect(
-    JSON.parse(localStorage.getItem("resonate.collections.v1.guest")).savedDiscussions,
+    JSON.parse(localStorage.getItem("resonate.collections.v1.guest"))
+      .savedDiscussions,
   ).toEqual([]);
 });

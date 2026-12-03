@@ -1,0 +1,166 @@
+import { createContext, useContext, useState } from "react";
+import {
+  readUsers,
+  setJsonItem,
+  usersStorageKey,
+} from "./mockdata/MockDataStorage";
+const sessionKey = "resonate.session.v1";
+const AuthContext = createContext({ session: null });
+function persist(value) {
+  try {
+    setJsonItem(usersStorageKey, value);
+  } catch {
+    throw new Error(
+      "Could not save your account. Free up browser storage and try again.",
+    );
+  }
+}
+function readSession() {
+  try {
+    const id = JSON.parse(localStorage.getItem(sessionKey))?.id;
+    return (
+      readUsers().find(
+        (account) => id && account.id === id && account.passwordHash,
+      ) || null
+    );
+  } catch {
+    return null;
+  }
+}
+function publicProfile(account) {
+  if (!account) return null;
+  const { passwordHash, salt, ...profile } = account;
+  return {
+    ...profile,
+    username: profile.username || "listener-" + profile.id,
+    location: { shareText: profile.city },
+    topArists: profile.artists.filter(Boolean),
+  };
+}
+async function passwordDigest(password, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: new TextEncoder().encode(salt),
+      iterations: 100000,
+      hash: "SHA-256",
+    },
+    key,
+    256,
+  );
+  return Array.from(new Uint8Array(bits), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+export function DemoAuthProvider({ children }) {
+  const [session, setSession] = useState(() => publicProfile(readSession()));
+  function begin(account) {
+    try {
+      localStorage.setItem(sessionKey, JSON.stringify({ id: account.id }));
+    } catch {
+      throw new Error(
+        "Could not start your session. Allow browser storage and try again.",
+      );
+    }
+    setSession(publicProfile(account));
+    localStorage.removeItem("resonate.demo-session.v1");
+  }
+  async function register({ displayname, email, password }) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!displayname.trim()) throw new Error("Enter your display name.");
+    if (password.length < 8)
+      throw new Error("Use at least 8 characters for your password.");
+    const salt = Array.from(
+      crypto.getRandomValues(new Uint8Array(16)),
+      (byte) => byte.toString(16).padStart(2, "0"),
+    ).join("");
+    const passwordHash = await passwordDigest(password, salt);
+    const saved = readUsers();
+    if (saved.some((account) => account.email === normalizedEmail))
+      throw new Error(
+        "An account with this email already exists on this browser. Log in instead.",
+      );
+    const account = {
+      id: salt,
+      username: "listener-" + salt,
+      location: { shareText: "" },
+      topArists: [],
+      displayname: displayname.trim(),
+      email: normalizedEmail,
+      bio: "",
+      city: "",
+      genres: [],
+      artists: ["", "", ""],
+      avatar: "",
+      salt,
+      passwordHash,
+    };
+    persist([...saved, account]);
+    begin(account);
+  }
+  async function login({ email, password }) {
+    const account = readUsers().find(
+      (item) => item.email === email.trim().toLowerCase(),
+    );
+    if (
+      !account?.salt ||
+      !account.passwordHash ||
+      (await passwordDigest(password, account.salt)) !== account.passwordHash
+    )
+      throw new Error(
+        "Email or password is incorrect. Accounts are saved on the browser where they were created.",
+      );
+    begin(account);
+  }
+  function updateProfile(changes) {
+    const saved = readUsers();
+    const index = saved.findIndex((account) => account.id === session?.id);
+    if (index === -1)
+      throw new Error("Please log in again to save your profile.");
+    const allowed = {
+      displayname: changes.displayname.trim(),
+      bio: changes.bio.trim(),
+      city: changes.city.trim(),
+      genres: changes.genres,
+      artists: changes.artists.map((artist) => artist.trim()),
+      avatar: changes.avatar,
+    };
+    if (!allowed.displayname) throw new Error("Enter your display name.");
+    const updated = {
+      ...saved[index],
+      ...allowed,
+      location: { shareText: allowed.city },
+      topArists: allowed.artists.filter(Boolean),
+    };
+    saved[index] = updated;
+    persist(saved);
+    setSession(publicProfile(updated));
+  }
+  function endDemoSession() {
+    try {
+      localStorage.removeItem(sessionKey);
+    } catch {
+      throw new Error(
+        "Could not log out. Allow browser storage and try again.",
+      );
+    }
+    setSession(null);
+  }
+  return (
+    <AuthContext.Provider
+      value={{ session, register, login, updateProfile, endDemoSession }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+export function useDemoAuth() {
+  return useContext(AuthContext);
+}

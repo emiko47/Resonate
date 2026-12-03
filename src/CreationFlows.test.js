@@ -16,7 +16,22 @@ beforeAll(() => {
     this.removeAttribute("open");
   };
 });
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  const {
+    getJsonItem,
+    communitiesStorageKey,
+  } = require("./mockdata/MockDataStorage");
+  const communities = getJsonItem(communitiesStorageKey);
+  communities.push({
+    id: "2000s-pop",
+    name: "2000s Pop",
+    description: "Pop music",
+    tags: ["Pop"],
+    posts: [],
+  });
+  localStorage.setItem(communitiesStorageKey, JSON.stringify(communities));
+});
 function setup(path = "/createpost") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -109,7 +124,9 @@ test("community Back and Discard both protect edits", () => {
   fireEvent.change(screen.getByLabelText("About your community"), {
     target: { value: "A place to discover dreamy guitars." },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Rock", exact: true }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Shoegaze", exact: true }),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Back to communities" }));
   expect(screen.getByRole("alertdialog")).toHaveTextContent(
     "Discard this community?",
@@ -119,7 +136,7 @@ test("community Back and Discard both protect edits", () => {
     "Calgary Shoegaze",
   );
   expect(
-    screen.getByRole("button", { name: "Rock", exact: true }),
+    screen.getByRole("button", { name: "Shoegaze", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(screen.getByRole("button", { name: "Discard", exact: true }));
   fireEvent.click(screen.getByRole("button", { name: "Discard community" }));
