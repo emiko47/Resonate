@@ -71,9 +71,11 @@ test("registration validates confirmation, stores only a password verifier, and 
   );
   expect(screen.getByRole("alert")).toHaveTextContent("passwords do not match");
   await signup();
-  const stored = localStorage.getItem("resonate.accounts.v1");
+  const stored = localStorage.getItem("resonate.users");
   expect(stored).not.toContain("unique-password");
-  expect(JSON.parse(stored)[0].passwordHash).toHaveLength(64);
+  expect(
+    JSON.parse(stored).find((user) => user.displayname === "Mira").passwordHash,
+  ).toHaveLength(64);
   view.unmount();
   const restored = setup("/");
   expect(
@@ -81,7 +83,7 @@ test("registration validates confirmation, stores only a password verifier, and 
   ).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Log out" }));
   expect(localStorage.getItem("resonate.session.v1")).toBeNull();
-  expect(localStorage.getItem("resonate.accounts.v1")).not.toBeNull();
+  expect(localStorage.getItem("resonate.users")).not.toBeNull();
   restored.unmount();
 });
 test("login checks the saved password and uses the saved display name", async () => {
@@ -121,9 +123,11 @@ test("duplicate accounts are rejected without replacing an existing account", as
     screen.getByRole("button", { name: "Create account", exact: true }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
-  expect(JSON.parse(localStorage.getItem("resonate.accounts.v1"))).toHaveLength(
-    1,
-  );
+  expect(
+    JSON.parse(localStorage.getItem("resonate.users")).filter(
+      (user) => user.email === "mira@example.test",
+    ),
+  ).toHaveLength(1);
 });
 test("profile edits persist across reloads and discard restores saved details", async () => {
   const signupView = setup();
@@ -168,7 +172,7 @@ test("profile edits persist across reloads and discard restores saved details", 
   expect(screen.getByLabelText("Display name")).toHaveValue("Mira K");
 });
 test("profile asks guests to log in and handles malformed local storage", () => {
-  localStorage.setItem("resonate.accounts.v1", "broken");
+  localStorage.setItem("resonate.users", "broken");
   localStorage.setItem(
     "resonate.session.v1",
     JSON.stringify({ id: "missing" }),
@@ -191,4 +195,31 @@ test("return destinations stay inside the app", () => {
   expect(safeReturnPath("/events?event=bedroom-pop")).toBe(
     "/events?event=bedroom-pop",
   );
+});
+
+test("migrates old accounts into the users list and removes the retired TA account", async () => {
+  const view = setup();
+  await signup();
+  view.unmount();
+
+  const users = JSON.parse(localStorage.getItem("resonate.users"));
+  const mira = users.find((user) => user.displayname === "Mira");
+  localStorage.setItem(
+    "resonate.users",
+    JSON.stringify(users.filter((user) => user.id !== mira.id)),
+  );
+  localStorage.setItem(
+    "resonate.accounts.v1",
+    JSON.stringify([mira, { ...mira, id: "christian-ta" }]),
+  );
+
+  setup("/");
+  expect(
+    screen.getByRole("heading", { name: "Hello Mira" }),
+  ).toBeInTheDocument();
+  expect(localStorage.getItem("resonate.accounts.v1")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("resonate.users"))).toContainEqual(
+    mira,
+  );
+  expect(localStorage.getItem("resonate.users")).not.toContain("christian-ta");
 });

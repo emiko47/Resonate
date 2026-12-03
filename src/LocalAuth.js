@@ -1,57 +1,14 @@
 import { createContext, useContext, useState } from "react";
-const accountKey = "resonate.accounts.v1";
+import {
+  readUsers,
+  setJsonItem,
+  usersStorageKey,
+} from "./mockdata/MockDataStorage";
 const sessionKey = "resonate.session.v1";
 const AuthContext = createContext({ session: null });
-const taAccount = {
-  id: "christian-ta",
-  username: "christian-ta",
-  displayname: "Christian",
-  email: "christian.ta@resonate.test",
-  bio: "",
-  city: "",
-  genres: [],
-  artists: ["", "", ""],
-  avatar: "",
-  salt: "4dc33ad11b6d8bf40c7ec9bf0b257e5e",
-  passwordHash:
-    "b7c41df5e5223aab3b2e072116ab4b5340c3a66b47c70d682c6eaf8cc37e0231",
-};
-
-function storedAccounts() {
-  try {
-    const value = JSON.parse(localStorage.getItem(accountKey));
-    return Array.isArray(value)
-      ? value.filter(
-          (account) =>
-            account &&
-            typeof account.id === "string" &&
-            typeof account.displayname === "string" &&
-            typeof account.email === "string" &&
-            typeof account.salt === "string" &&
-            /^[a-f0-9]{64}$/.test(account.passwordHash) &&
-            typeof account.bio === "string" &&
-            typeof account.city === "string" &&
-            typeof account.avatar === "string" &&
-            Array.isArray(account.genres) &&
-            account.genres.every((genre) => typeof genre === "string") &&
-            Array.isArray(account.artists) &&
-            account.artists.every((artist) => typeof artist === "string"),
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-function accounts() {
-  const saved = storedAccounts();
-  return saved.some((account) => account.email === taAccount.email)
-    ? saved
-    : [...saved, taAccount];
-}
-
 function persist(value) {
   try {
-    localStorage.setItem(accountKey, JSON.stringify(value));
+    setJsonItem(usersStorageKey, value);
   } catch {
     throw new Error(
       "Could not save your account. Free up browser storage and try again.",
@@ -61,15 +18,14 @@ function persist(value) {
 function readSession() {
   try {
     const id = JSON.parse(localStorage.getItem(sessionKey))?.id;
-    return accounts().find((account) => account.id === id) || null;
+    return (
+      readUsers().find(
+        (account) => id && account.id === id && account.passwordHash,
+      ) || null
+    );
   } catch {
     return null;
   }
-}
-export function getLocalProfiles() {
-  return accounts()
-    .map(publicProfile)
-    .map(({ email, ...profile }) => profile);
 }
 function publicProfile(account) {
   if (!account) return null;
@@ -126,13 +82,16 @@ export function DemoAuthProvider({ children }) {
       (byte) => byte.toString(16).padStart(2, "0"),
     ).join("");
     const passwordHash = await passwordDigest(password, salt);
-    const saved = accounts();
+    const saved = readUsers();
     if (saved.some((account) => account.email === normalizedEmail))
       throw new Error(
         "An account with this email already exists on this browser. Log in instead.",
       );
     const account = {
       id: salt,
+      username: "listener-" + salt,
+      location: { shareText: "" },
+      topArists: [],
       displayname: displayname.trim(),
       email: normalizedEmail,
       bio: "",
@@ -143,30 +102,25 @@ export function DemoAuthProvider({ children }) {
       salt,
       passwordHash,
     };
-    persist([...storedAccounts(), account]);
+    persist([...saved, account]);
     begin(account);
   }
   async function login({ email, password }) {
-    const account = accounts().find(
+    const account = readUsers().find(
       (item) => item.email === email.trim().toLowerCase(),
     );
     if (
-      !account ||
+      !account?.salt ||
+      !account.passwordHash ||
       (await passwordDigest(password, account.salt)) !== account.passwordHash
     )
       throw new Error(
         "Email or password is incorrect. Accounts are saved on the browser where they were created.",
       );
-    if (
-      account.id === taAccount.id &&
-      !storedAccounts().some((item) => item.id === account.id)
-    ) {
-      persist(accounts());
-    }
     begin(account);
   }
   function updateProfile(changes) {
-    const saved = accounts();
+    const saved = readUsers();
     const index = saved.findIndex((account) => account.id === session?.id);
     if (index === -1)
       throw new Error("Please log in again to save your profile.");
@@ -179,7 +133,12 @@ export function DemoAuthProvider({ children }) {
       avatar: changes.avatar,
     };
     if (!allowed.displayname) throw new Error("Enter your display name.");
-    const updated = { ...saved[index], ...allowed };
+    const updated = {
+      ...saved[index],
+      ...allowed,
+      location: { shareText: allowed.city },
+      topArists: allowed.artists.filter(Boolean),
+    };
     saved[index] = updated;
     persist(saved);
     setSession(publicProfile(updated));

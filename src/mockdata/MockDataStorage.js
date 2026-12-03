@@ -1,4 +1,3 @@
-import { getLocalProfiles } from "../LocalAuth";
 import { genres } from "./Genres";
 import { chats } from "./Chat";
 import { communitiesData } from "./Communities";
@@ -24,7 +23,62 @@ export function setJsonItem(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+function readList(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readUsers() {
+  const stored = readList(usersStorageKey);
+  const legacyKey = "resonate.accounts.v1";
+  const legacy = localStorage.getItem(legacyKey);
+  const users = (stored || usersData).filter(
+    (user) => user && user.id !== "christian-ta",
+  );
+  for (const account of legacy === null ? [] : readList(legacyKey) || []) {
+    if (
+      !account ||
+      typeof account.id !== "string" ||
+      account.id === "christian-ta" ||
+      typeof account.email !== "string" ||
+      typeof account.salt !== "string" ||
+      !/^[a-f0-9]{64}$/.test(account.passwordHash)
+    )
+      continue;
+    const index = users.findIndex((user) => user.id === account.id);
+    const existing = users[index];
+    if (existing?.passwordHash) continue;
+    const migrated = {
+      ...existing,
+      ...account,
+      username:
+        account.username || existing?.username || "listener-" + account.id,
+      location: existing?.location || { shareText: account.city || "" },
+      artists: Array.isArray(account.artists) ? account.artists : [],
+      topArists: Array.isArray(account.artists)
+        ? account.artists.filter(Boolean)
+        : [],
+    };
+    if (index < 0) users.push(migrated);
+    else users[index] = migrated;
+  }
+  if (!stored || legacy !== null || users.length !== stored.length) {
+    setJsonItem(usersStorageKey, users);
+    if (legacy !== null) localStorage.removeItem(legacyKey);
+  }
+  return users;
+}
+
 export function getJsonItem(key) {
+  if (key === usersStorageKey) {
+    return readUsers().map(
+      ({ email, salt, passwordHash, ...profile }) => profile,
+    );
+  }
   let value;
   try {
     value = JSON.parse(localStorage.getItem(key));
@@ -38,22 +92,11 @@ export function getJsonItem(key) {
       [communitiesStorageKey]: communitiesData,
       [eventsStorageKey]: sampleEvents,
       [notificationsStorageKey]: notificationsData,
-      [usersStorageKey]: usersData,
     };
     if (Object.prototype.hasOwnProperty.call(defaults, key)) {
       setJsonItem(key, defaults[key]);
       value = JSON.parse(localStorage.getItem(key));
     }
-  }
-  if (key === usersStorageKey) {
-    const localProfiles = getLocalProfiles();
-    const localIds = new Set(localProfiles.map((profile) => profile.id));
-    return [
-      ...(Array.isArray(value) ? value : []).filter(
-        (profile) => !localIds.has(profile?.id),
-      ),
-      ...localProfiles,
-    ];
   }
   return value;
 }
@@ -62,8 +105,7 @@ export function initMockData() {
   // Check if storage has been initialized already
   const checkItem = localStorage.getItem(genresStorageKey);
   if (checkItem !== null) {
-    if (localStorage.getItem(usersStorageKey) === null)
-      setJsonItem(usersStorageKey, usersData);
+    readUsers();
     if (localStorage.getItem(communitiesStorageKey) === null)
       setJsonItem(communitiesStorageKey, communitiesData);
     return;
@@ -74,5 +116,5 @@ export function initMockData() {
   setJsonItem(communitiesStorageKey, communitiesData);
   setJsonItem(eventsStorageKey, sampleEvents);
   setJsonItem(notificationsStorageKey, notificationsData);
-  setJsonItem(usersStorageKey, usersData);
+  readUsers();
 }
