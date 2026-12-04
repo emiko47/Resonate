@@ -168,10 +168,21 @@ function UserInfo({ username }) {
           {user.displayname}
           {user.location?.shareText ? ` · ${user.location.shareText}` : ""}
         </span>
-        <div class="userDropdownMatchOuter">
-          <div class="userDropdownMatchInner" />
-          <span class="userDropdownMatchLabel">80%</span>
-        </div>
+        {
+          (() => {
+            if (userId !== "guest") {
+              const match = new Set(session.genres).intersection(new Set(user.genres)).size / new Set([...session.genres, ...user.genres]).size;
+              return (
+                <div class="userDropdownMatchOuter">
+                  <div class="userDropdownMatchInner" style={{width: `${Math.ceil(match*100)}%`}} />
+                  <span class="userDropdownMatchLabel">{Math.ceil(match*100)}%</span>
+                </div>
+              );
+            } else {
+              return null;
+            }
+          })()
+        }
         <button
           class="iconButton"
           type="button"
