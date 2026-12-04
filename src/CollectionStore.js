@@ -1,5 +1,5 @@
 import { normalizeCollections } from "./CollectionState";
-import { usersData } from "./mockdata/Users";
+import { getJsonItem, setJsonItem, usersStorageKey } from "./mockdata/MockDataStorage";
 export const collectionsChangedEvent = "resonate-collections-changed";
 export const collectionCacheKey = (id) => `resonate.collections.v1.${id}`;
 export function readCollectionCache(id = "guest") {
@@ -14,7 +14,7 @@ export function readCollectionCache(id = "guest") {
         (user) => user.id === id,
       )?.username || id;
     return normalizeCollections(
-      usersData.find((user) => user.username === username)?.collections,
+      getJsonItem(usersStorageKey).find((user) => user.username === username)?.collections,
     );
   } catch {
     return normalizeCollections();
@@ -29,5 +29,8 @@ export function writeCollectionCache(id, value) {
       new CustomEvent(collectionsChangedEvent, { detail: { userId: id } }),
     );
   }
+  const users = getJsonItem(usersStorageKey);
+  users.find((user) => user.id === id).collections = collections;
+  setJsonItem(usersStorageKey, users);
   return collections;
 }

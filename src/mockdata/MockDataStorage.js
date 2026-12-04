@@ -74,31 +74,11 @@ export function readUsers() {
 }
 
 export function getJsonItem(key) {
-  if (key === usersStorageKey) {
-    return readUsers().map(
-      ({ email, salt, passwordHash, ...profile }) => profile,
-    );
-  }
-  let value;
   try {
-    value = JSON.parse(localStorage.getItem(key));
+    return JSON.parse(localStorage.getItem(key));
   } catch {
-    value = null;
+    return null;
   }
-  if (value === null) {
-    const defaults = {
-      [genresStorageKey]: genres,
-      [chatsStorageKey]: chats,
-      [communitiesStorageKey]: communitiesData,
-      [eventsStorageKey]: sampleEvents,
-      [notificationsStorageKey]: notificationsData,
-    };
-    if (Object.prototype.hasOwnProperty.call(defaults, key)) {
-      setJsonItem(key, defaults[key]);
-      value = JSON.parse(localStorage.getItem(key));
-    }
-  }
-  return value;
 }
 
 export function initMockData() {
