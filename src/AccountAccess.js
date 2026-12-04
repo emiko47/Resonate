@@ -178,11 +178,6 @@ export default function AccountAccess({ signup = false }) {
               {signup ? "Log in" : "Create an account"}
             </Link>
           </p>
-          <p className="account-footnote">
-            Your account is saved on this browser only.
-            <br />
-            Clearing browser data removes it. Use a unique password.
-          </p>
         </div>
       </section>
     </main>

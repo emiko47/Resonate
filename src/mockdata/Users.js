@@ -18,69 +18,84 @@ const defaultUser = {
 
 const sampleUsers = [
   {
+    id: "0",
+    email: "sebastian-rap@test.com",
     username: "sebastian-rap",
     displayname: "Sebastian",
     location: {
-      x: 0,
-      y: 0,
-      shareLevel: "country",
       shareText: "Canada",
     },
+    city: "",
+    avatar: "",
     bio: "I make rap music.",
     topArists: [],
     genres: ["Rap", "Latin Rap"],
+    salt: "bf381877b0b5edfdbd26ae6af2a015be",
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
   },
   {
+    id: "1",
+    email: "tinu@test.com",
     username: "tinu",
     displayname: "Tinu",
     location: {
-      x: 0,
-      y: 0,
-      shareLevel: "country",
       shareText: "Canada",
     },
+    city: "",
+    avatar: "",
     bio: "I love conversation, music, and dancing, and would like to get more connected with people who listen to the same artists and music genres I do.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    salt: "bf381877b0b5edfdbd26ae6af2a015be",
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
   },
   {
+    id: "2",
+    email: "jason@test.com",
     username: "jason",
     displayname: "Jason",
     location: {
-      x: 0,
-      y: 0,
-      shareLevel: "country",
       shareText: "Canada",
     },
+    city: "",
+    avatar: "",
     bio: "I DJ for local restaurants and bars.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    salt: "bf381877b0b5edfdbd26ae6af2a015be",
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
   },
   {
+    id: "3",
+    email: "charli@test.com",
     username: "charli",
     displayname: "Charli",
     location: {
-      x: 0,
-      y: 0,
-      shareLevel: "country",
       shareText: "Canada",
     },
+    city: "",
+    avatar: "",
     bio: "I like meaningful, story-driven tracks with catchy hooks.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    salt: "bf381877b0b5edfdbd26ae6af2a015be",
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
   },
   {
+    id: "4",
+    email: "rayanyyc@test.com",
     username: "rayanyyc",
     displayname: "Rayan",
     location: {
-      x: 0,
-      y: 0,
-      shareLevel: "country",
       shareText: "Canada",
     },
+    city: "",
+    avatar: "",
     bio: "I'm a niche-music listener and beginner hobby DJ who mainly plays small house parties.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    salt: "bf381877b0b5edfdbd26ae6af2a015be",
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
   },
 ];
 

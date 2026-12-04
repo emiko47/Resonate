@@ -34,7 +34,6 @@ function publicProfile(account) {
     ...profile,
     username: profile.username || "listener-" + profile.id,
     location: { shareText: profile.city },
-    topArists: profile.artists.filter(Boolean),
   };
 }
 async function passwordDigest(password, salt) {
