@@ -71,8 +71,9 @@ export function DemoAuthProvider({ children }) {
     setSession(publicProfile(account));
     localStorage.removeItem("resonate.demo-session.v1");
   }
-  async function register({ displayname, email, password }) {
+  async function register({ username, displayname, email, password }) {
     const normalizedEmail = email.trim().toLowerCase();
+    if (!username.trim()) throw new Error("Enter your username.");
     if (!displayname.trim()) throw new Error("Enter your display name.");
     if (password.length < 8)
       throw new Error("Use at least 8 characters for your password.");
@@ -88,7 +89,7 @@ export function DemoAuthProvider({ children }) {
       );
     const account = {
       id: salt,
-      username: "listener-" + salt,
+      username,
       location: { shareText: "" },
       topArists: [],
       displayname: displayname.trim(),

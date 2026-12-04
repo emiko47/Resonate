@@ -31,7 +31,8 @@ const sampleUsers = [
     topArists: [],
     genres: ["Rap", "Latin Rap"],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
-    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
+    collections: emptyCollections()
   },
   {
     id: "1",
@@ -47,7 +48,8 @@ const sampleUsers = [
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
-    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
+    collections: emptyCollections()
   },
   {
     id: "2",
@@ -63,7 +65,8 @@ const sampleUsers = [
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
-    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
+    collections: emptyCollections()
   },
   {
     id: "3",
@@ -79,7 +82,8 @@ const sampleUsers = [
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
-    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
+    collections: emptyCollections()
   },
   {
     id: "4",
@@ -95,7 +99,8 @@ const sampleUsers = [
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
-    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471"
+    passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
+    collections: emptyCollections()
   },
 ];
 

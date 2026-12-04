@@ -149,6 +149,9 @@ function UserInfo({ username }) {
   const { session } = useDemoAuth();
   const userId = session?.id || "guest";
   const [collections] = useUserCollections(userId);
+  if (session?.username === username) {
+    return <span>That's you!</span>;
+  }
   const user = getJsonItem(usersStorageKey).find(
     (u) => u.username === username,
   );
