@@ -30,6 +30,7 @@ const sampleUsers = [
     bio: "I make rap music.",
     topArists: [],
     genres: ["Rap", "Latin Rap"],
+    communities: ["calgary-rap"],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
     passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
     collections: emptyCollections()
@@ -47,6 +48,7 @@ const sampleUsers = [
     bio: "I love conversation, music, and dancing, and would like to get more connected with people who listen to the same artists and music genres I do.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    communities: [],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
     passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
     collections: emptyCollections()
@@ -64,6 +66,7 @@ const sampleUsers = [
     bio: "I DJ for local restaurants and bars.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    communities: [],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
     passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
     collections: emptyCollections()
@@ -81,6 +84,7 @@ const sampleUsers = [
     bio: "I like meaningful, story-driven tracks with catchy hooks.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    communities: [],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
     passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
     collections: emptyCollections()
@@ -98,6 +102,7 @@ const sampleUsers = [
     bio: "I'm a niche-music listener and beginner hobby DJ who mainly plays small house parties.",
     topArists: ["Slowdive", "Ride"],
     genres: ["Shoegaze"],
+    communities: [],
     salt: "bf381877b0b5edfdbd26ae6af2a015be",
     passwordHash: "fcee6830ee6c9685ce1f0eb4265873eefa7929fd9ef7ba45d9aa6fb84b507471",
     collections: emptyCollections()

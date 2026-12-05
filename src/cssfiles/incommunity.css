@@ -16,14 +16,39 @@
     justify-content: space-between;
 }
 
-#communityHeader > span {
+#communityHeaderTitleCol {
+    display: flex;
+    flex-direction: column;
+}
+
+#communityHeaderTitleRow {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    align-items: center;
+}
+
+#communityTitle {
     font-size: 1.8rem;
     font-weight: 600;
 }
 
-#communityHeader > p {
+#communityDescription {
     font-size: 0.85rem;
     color: #6b7280;
+}
+
+#communityJoinButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--orange);
+    border-radius: 30px;
+    background: var(--orange);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
 }
 
 #postsList {
