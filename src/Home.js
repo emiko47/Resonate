@@ -13,6 +13,7 @@ import { communitiesData } from "./mockdata/Communities";
 import {
   communitiesStorageKey,
   getJsonItem,
+  usersStorageKey
 } from "./mockdata/MockDataStorage";
 import { dateLabel, sampleEvents, timeLabel } from "./mockdata/Events";
 
@@ -61,8 +62,9 @@ function getLiveCommunities() {
 function Home() {
   const navigate = useNavigate();
   const { session } = useDemoAuth();
-  const userId = session?.id || "guest";
-  const displayName = session?.displayname || "Rayan";
+  const user = session?.id && getJsonItem(usersStorageKey).find(u => u.id === session.id)
+  const userId = user?.id || "guest";
+  const displayName = user?.displayname;
 
   const [communities] = useState(() => getLiveCommunities());
   const [collections, setCollections] = useState(() =>
@@ -70,8 +72,11 @@ function Home() {
   );
   const [statusNotice, setStatusNotice] = useState("");
 
+  const userCommunityIds = user?.communities || [];
+  const userCommunities = (session?.id && communities.filter(c => userCommunityIds.includes(c.id))) || [];
+
   // Flatten all posts across live communities, sort newest first, and take the top 3
-  const featuredDiscussions = communities
+  const featuredDiscussions = (userCommunities.length !== 0 ? userCommunities : communities)
     .flatMap((comm) =>
       (comm.posts || []).map((post) => ({
         ...post,
@@ -111,9 +116,13 @@ function Home() {
       <section className="home-banner" aria-label="Welcome to Resonate">
         <div className="home-banner-copy">
           <span className="eyebrow">MADE FOR YOUR KIND OF MUSIC</span>
-          <h1>Welcome back, {displayName}</h1>
+          <h1>{
+            displayName
+            ? `Welcome back, ${displayName}`
+            : "Welcome to Resonate"
+          }</h1>
           <p>
-            Discover niche tracks, jump into local Calgary discussions, and track
+            Discover niche tracks, jump into local {user?.city || ""} discussions, and track
             upcoming independent shows.
           </p>
         </div>
@@ -199,9 +208,13 @@ function Home() {
                 <h2 id="home-posts-heading" className="homeSectionTitle">
                   What&apos;s New in Communities
                 </h2>
-                <span className="homeSectionSub">
-                  Recent threads from your joined boards
-                </span>
+                <span className="homeSectionSub">{
+                  user
+                  ? userCommunities.length !== 0
+                    ? "Recent threads from your joined boards"
+                    : "Join some communities for personalized results"
+                  : "Make an account for personalized results"
+                }</span>
               </div>
               <Link to="/communities" className="homeSectionLink">
                 All communities <Icon name="arrow" size={14} />
