@@ -36,7 +36,7 @@ function Communities() {
   const users = getJsonItem(usersStorageKey);
   const { session } = useDemoAuth();
   const userCommunityIds = session?.id && users.find(u => u.id === session.id).communities;
-  const userCommunities = communities.filter(c => userCommunityIds.includes(c.id));
+  const userCommunities = (session?.id && communities.filter(c => userCommunityIds.includes(c.id))) || [];
 
   const data = [
     { label: "Discover", communities: communities },

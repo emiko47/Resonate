@@ -97,6 +97,7 @@ export function DemoAuthProvider({ children }) {
       bio: "",
       city: "",
       genres: [],
+      communities: [],
       artists: ["", "", ""],
       avatar: "",
       salt,
