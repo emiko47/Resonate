@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, useRef } from "react";
+import { Link, useLocation } from "react-router-dom";
 import Select from "react-select";
 import "./cssfiles/chat.css";
 import { formatTimeAgo, formatTimeAgoOrDate } from "./Functions";
@@ -8,14 +8,14 @@ import { getJsonItem, setJsonItem, chatsStorageKey, usersStorageKey } from "./mo
 
 
 function Chat() {
-  const [chatIndex, updateChatIndex] = useState(0);
   const [typedMessage, setTypedMessage] = useState("");
   const [newChat, setNewChat] = useState(false);
   const [newChatUsername, setNewChatUsername] = useState(null);
+  const [firstNewChat, setFirstNewChat] = useState(true);
   const { session } = useDemoAuth();
   
   const users = getJsonItem(usersStorageKey);
-  const sessionUser = users.find(u => u.id === session.id);
+  const sessionUser = users.find(u => u.id === session?.id);
 
   const chats = getJsonItem(chatsStorageKey);
   const showChats = chats.filter(c => c.usernames.includes(sessionUser?.username));
@@ -27,7 +27,13 @@ function Chat() {
       messages: []
     });
   }
+  const { hash } = useLocation();
+  const hashChatIndex = showChats.findIndex(c => c.usernames.includes(hash.substring(1)));
+  const [chatIndex, updateChatIndex] = useState(hashChatIndex !== -1 ? hashChatIndex : 0);
   useEffect(() => {
+    if (firstNewChat) {
+      return;
+    }
     if (!newChat && chatIndex > 0) {
       updateChatIndex(chatIndex-1);
     }
@@ -102,7 +108,7 @@ function Chat() {
               );
             })}
           </div>
-          <button id="chatNewButton" onClick={() => setNewChat(true)}>
+          <button id="chatNewButton" onClick={() => {setNewChat(true); setFirstNewChat(false);}}>
             New Chat
           </button>
         </div>

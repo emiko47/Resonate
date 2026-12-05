@@ -179,7 +179,11 @@ function Navbar() {
                               {`${notification.username} replied to your ${notification.type}`}
                             </NavLink>
                           case "message":
-                            return "todo";
+                            return <NavLink
+                                className="notificationLink"
+                                to={`/chat#${notification.username}`}>
+                              {`${notification.count} new messages from ${notification.username}`}
+                            </NavLink>
                           default:
                             return null;
                         }
