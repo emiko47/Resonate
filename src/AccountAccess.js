@@ -17,6 +17,7 @@ export default function AccountAccess({ signup = false }) {
   const [params] = useSearchParams();
   const destination = safeReturnPath(params.get("next") || "/myprofile");
   const next = `?next=${encodeURIComponent(destination)}`;
+  const [username, setUsername] = useState("");
   const [displayname, setDisplayname] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +39,7 @@ export default function AccountAccess({ signup = false }) {
     setBusy(true);
     try {
       await (signup
-        ? register({ displayname, email, password })
+        ? register({ username, displayname, email, password })
         : login({ email, password }));
       navigate(destination, { replace: true });
     } catch (failure) {
@@ -90,6 +91,20 @@ export default function AccountAccess({ signup = false }) {
           )}
           <form onSubmit={submit}>
             <fieldset disabled={busy}>
+              {signup && (
+                <label htmlFor="account-username">
+                  Username
+                  <input
+                    id="account-username"
+                    required
+                    maxLength={40}
+                    autoComplete="username"
+                    placeholder="Your unique name"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                  />
+                </label>
+              )}
               {signup && (
                 <label htmlFor="account-name">
                   Display name
@@ -177,11 +192,6 @@ export default function AccountAccess({ signup = false }) {
             <Link to={`${signup ? "/login" : "/signup"}${next}`}>
               {signup ? "Log in" : "Create an account"}
             </Link>
-          </p>
-          <p className="account-footnote">
-            Your account is saved on this browser only.
-            <br />
-            Clearing browser data removes it. Use a unique password.
           </p>
         </div>
       </section>

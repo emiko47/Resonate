@@ -7,18 +7,25 @@ import { User } from "./CommonComponents";
 import { Link } from "react-router-dom";
 import BackButton from "./BackButton";
 import Icon from "./Icon";
+import { countComments } from "./Post";
+import { useDemoAuth } from "./LocalAuth";
 
 import {
-  getJsonItem,
+  getJsonItem, setJsonItem,
   communitiesStorageKey,
   postsTextFilterStorageKey,
+  usersStorageKey
 } from "./mockdata/MockDataStorage";
-import { countComments } from "./Post";
 
 function Community() {
   const { communityId } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+
+  const users = getJsonItem(usersStorageKey);
+  const { session } = useDemoAuth();
+  const userCommunities = session?.id && users.find(u => u.id === session.id).communities;
+  const [joinedCommunity, setJoinedCommunity] = useState(userCommunities.includes(communityId));
 
   const [filterText, setFilterText] = useState(
     localStorage.getItem(postsTextFilterStorageKey) || "",
@@ -67,12 +74,37 @@ function Community() {
     );
   }
 
+  function toggleJoinedCommunity() {
+    if (joinedCommunity) {
+      userCommunities.splice(userCommunities.indexOf(communityId), 1);
+    } else {
+      userCommunities.push(communityId);
+    }
+    setJsonItem(usersStorageKey, users);
+    setJoinedCommunity(!joinedCommunity);
+  }
+
   return (
     <div id="communityRoot">
       <BackButton to="/communities" label="Back to communities" />
       <div id="communityHeader">
-        <span>{community.name}</span>
-        <p>{community.description}</p>
+        <div id="communityHeaderTitleCol">
+          <div id="communityHeaderTitleRow">
+            <span id="communityTitle">{community.name}</span>
+            {
+              session
+              ? <button id="communityJoinButton" onClick={toggleJoinedCommunity}>
+                  {
+                    joinedCommunity
+                    ? [<Icon name="minus" size={18} />, <span>Unjoin</span>]
+                    : [<Icon name="plus" size={18} />, <span>Join</span>]
+                  }
+                </button>
+              : null
+            }
+          </div>
+          <p id="communityDescription">{community.description}</p>
+        </div>
         <div>
           <input
             id="communityKeywords"

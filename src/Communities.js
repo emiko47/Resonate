@@ -4,6 +4,7 @@ import "./cssfiles/communities.css";
 import Icon from "./Icon";
 import { TagList } from "./CommonComponents";
 import { formatTimeAgo, communityMatchesFilters } from "./Functions";
+import { useDemoAuth } from "./LocalAuth";
 
 import {
   getJsonItem,
@@ -11,6 +12,7 @@ import {
   communitiesStorageKey,
   communitiesTextFilterStorageKey,
   communitiesGenreFilterStorageKey,
+  usersStorageKey
 } from "./mockdata/MockDataStorage";
 
 function Communities() {
@@ -30,9 +32,15 @@ function Communities() {
     setJsonItem(communitiesGenreFilterStorageKey, filterGenres);
   }, [filterGenres]);
 
+  const communities = getJsonItem(communitiesStorageKey);
+  const users = getJsonItem(usersStorageKey);
+  const { session } = useDemoAuth();
+  const userCommunityIds = session?.id && users.find(u => u.id === session.id).communities;
+  const userCommunities = (session?.id && communities.filter(c => userCommunityIds.includes(c.id))) || [];
+
   const data = [
-    { label: "Discover", communities: getJsonItem(communitiesStorageKey) },
-    { label: "My Communities", communities: [] },
+    { label: "Discover", communities: communities },
+    { label: "My Communities", communities: userCommunities },
   ];
 
   const showCommunities = data[activeTab].communities.filter((c) =>

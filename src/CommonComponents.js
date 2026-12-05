@@ -149,6 +149,9 @@ function UserInfo({ username }) {
   const { session } = useDemoAuth();
   const userId = session?.id || "guest";
   const [collections] = useUserCollections(userId);
+  if (session?.username === username) {
+    return <span>That's you!</span>;
+  }
   const user = getJsonItem(usersStorageKey).find(
     (u) => u.username === username,
   );
@@ -168,10 +171,21 @@ function UserInfo({ username }) {
           {user.displayname}
           {user.location?.shareText ? ` · ${user.location.shareText}` : ""}
         </span>
-        <div class="userDropdownMatchOuter">
-          <div class="userDropdownMatchInner" />
-          <span class="userDropdownMatchLabel">80%</span>
-        </div>
+        {
+          (() => {
+            if (userId !== "guest") {
+              const match = new Set(session.genres).intersection(new Set(user.genres)).size / new Set([...session.genres, ...user.genres]).size;
+              return (
+                <div class="userDropdownMatchOuter">
+                  <div class="userDropdownMatchInner" style={{width: `${Math.ceil(match*100)}%`}} />
+                  <span class="userDropdownMatchLabel">{Math.ceil(match*100)}%</span>
+                </div>
+              );
+            } else {
+              return null;
+            }
+          })()
+        }
         <button
           class="iconButton"
           type="button"

@@ -4,19 +4,9 @@ import BackButton from "./BackButton";
 import DiscardButton from "./DiscardButton";
 import Icon from "./Icon";
 import { useDemoAuth } from "./DemoAuth";
+import { getJsonItem, genresStorageKey } from "./mockdata/MockDataStorage";
 import "./cssfiles/profile.css";
-const genreOptions = [
-  "Pop",
-  "Indie",
-  "Rock",
-  "Rap",
-  "Jazz",
-  "Electronic",
-  "R&B",
-  "Folk",
-  "Dream Pop",
-  "Country",
-];
+
 function editable(profile) {
   return {
     displayname: profile.displayname || "",
@@ -121,10 +111,6 @@ function ProfileEditor({ session, updateProfile }) {
           )}
         </div>
         <small>JPG, PNG or WebP · up to 500 KB</small>
-        <div className="profile-local-note">
-          <Icon name="save" size={17} />
-          <span>Your profile stays on this browser.</span>
-        </div>
       </section>
       <div className="profile-details">
         <section className="profile-section">
@@ -175,7 +161,7 @@ function ProfileEditor({ session, updateProfile }) {
           <fieldset className="profile-genres">
             <legend>Favourite genres</legend>
             <div>
-              {Array.from(new Set([...genreOptions, ...draft.genres])).map(
+              {Array.from(new Set([...getJsonItem(genresStorageKey), ...draft.genres])).map(
                 (genre) => (
                   <button
                     key={genre}

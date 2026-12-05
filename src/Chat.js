@@ -1,201 +1,172 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getJsonItem, usersStorageKey } from "./mockdata/MockDataStorage";
-import { useDemoAuth } from "./DemoAuth";
-
-import BackButton from "./BackButton";
-import Icon from "./Icon";
+import Select from "react-select";
 import "./cssfiles/chat.css";
-const messageKey = "resonate.messages.v1";
-function readMessages() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(messageKey));
-    return Array.isArray(stored) ? stored : [];
-  } catch {
-    return [];
-  }
-}
-export default function Chat() {
+import { formatTimeAgo, formatTimeAgoOrDate } from "./Functions";
+import { useDemoAuth } from "./DemoAuth";
+import { getJsonItem, setJsonItem, chatsStorageKey, usersStorageKey } from "./mockdata/MockDataStorage";
+
+
+function Chat() {
+  const [chatIndex, updateChatIndex] = useState(0);
+  const [typedMessage, setTypedMessage] = useState("");
+  const [newChat, setNewChat] = useState(false);
+  const [newChatUsername, setNewChatUsername] = useState(null);
   const { session } = useDemoAuth();
+  
+  const users = getJsonItem(usersStorageKey);
+  const sessionUser = users.find(u => u.id === session.id);
+
+  const chats = getJsonItem(chatsStorageKey);
+  const showChats = chats.filter(c => c.usernames.includes(sessionUser?.username));
+  const showChatUsernames = new Set(showChats.map(c => c.usernames).flat());
+  if (newChat) {
+    showChats.unshift({
+      newChat: true,
+      usernames: [sessionUser?.username, "New Chat"],
+      messages: []
+    });
+  }
+  useEffect(() => {
+    if (!newChat && chatIndex > 0) {
+      updateChatIndex(chatIndex-1);
+    }
+    if (!newChat) {
+      setNewChatUsername("");
+    }
+  }, [newChat]);
+
+  const newChatOptions = (sessionUser?.collections?.followedUsers || []).map(uid => {
+    const user = users.find(u => u.id === uid);
+    return { label: user.username, value: user.username };
+  }).filter(o => !showChatUsernames.has(o.value));
+
+  function sendMessage() {
+    if (!typedMessage.trim()) {
+      return;
+    }
+    let tempChatIndex = chatIndex;
+    if (newChat) {
+      if (users.find(u => u.username === newChatUsername.value) === undefined) {
+        return;
+      }
+      chats.unshift({
+        usernames: [sessionUser.username, newChatUsername.value],
+        messages: []
+      });
+      updateChatIndex(0);
+      tempChatIndex = 0;
+      setNewChat(false);
+    }
+    chats[tempChatIndex].messages.unshift({
+      from: sessionUser.username,
+      message: typedMessage.trim(),
+      time: Date.now()
+    });
+    setJsonItem(chatsStorageKey, chats);
+    setNewChat(false);
+    setTypedMessage("");
+  }
+
   return (
-    <main className="shared-chat-page">
-      <BackButton to="/" label="Back to home" />
-      {session ? (
-        <ChatInbox key={session.id} session={session} />
-      ) : (
+    session === null
+    ? <main className="shared-chat-page">
         <section className="chat-guest">
           <h1>Messages</h1>
           <p>Log in to start a conversation with another listener.</p>
           <Link to="/login?next=%2Fchat">Log in</Link>
         </section>
-      )}
-    </main>
-  );
-}
-function ChatInbox({ session }) {
-  const profiles = getJsonItem(usersStorageKey)
-    .map((user) => ({ ...user, id: user.id || user.username }))
-    .filter((user) => user.id && user.id !== session.id);
-  const [recipient, setRecipient] = useState("");
-  const [messages, setMessages] = useState(readMessages);
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-  const selected = profiles.find((user) => user.id === recipient);
-  const conversation = messages.filter(
-    (message) =>
-      (message.sender_id === session.id &&
-        message.recipient_id === recipient) ||
-      (message.sender_id === recipient && message.recipient_id === session.id),
-  );
-  const contacts = profiles.filter(
-    (user) =>
-      messages.some(
-        (message) =>
-          (message.sender_id === user.id &&
-            message.recipient_id === session.id) ||
-          (message.recipient_id === user.id &&
-            message.sender_id === session.id),
-      ) || user.id === recipient,
-  );
-  function send(event) {
-    event.preventDefault();
-    if (!text.trim() || !selected) return;
-    try {
-      const next = [
-        ...readMessages(),
-        {
-          id: crypto.randomUUID(),
-          sender_id: session.id,
-          recipient_id: recipient,
-          body: text.trim(),
-          created_at: new Date().toISOString(),
-        },
-      ];
-      localStorage.setItem(messageKey, JSON.stringify(next));
-      setMessages(next);
-      setText("");
-      setError("");
-    } catch {
-      setError(
-        "Could not save your message. Check browser storage and try again.",
-      );
-    }
-  }
-  return (
-    <section className="shared-inbox">
-      <aside>
-        <h1>Messages</h1>
-        <label htmlFor="chat-person">Start a conversation</label>
-        <select
-          id="chat-person"
-          value={recipient}
-          onChange={(event) => {
-            setRecipient(event.target.value);
-            setText("");
-          }}
-        >
-          <option value="">Choose a listener</option>
-          {profiles.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.displayname} (@{user.username})
-            </option>
-          ))}
-        </select>
-        <div className="shared-contacts">
-          {contacts.map((user) => {
-            const last = messages
-              .filter(
-                (message) =>
-                  (message.sender_id === user.id &&
-                    message.recipient_id === session.id) ||
-                  (message.recipient_id === user.id &&
-                    message.sender_id === session.id),
-              )
-              .at(-1);
-            return (
-              <button
-                key={user.id}
-                aria-pressed={recipient === user.id}
-                onClick={() => {
-                  setRecipient(user.id);
-                  setText("");
-                }}
-              >
-                <strong>{user.displayname}</strong>
-                <span>{last?.body || "Start a conversation"}</span>
-              </button>
-            );
-          })}
-        </div>
-      </aside>
-      <div className="shared-conversation">
-        {selected ? (
-          <>
-            <header>
-              <Icon name="user" />
-              <div>
-                <h2>{selected.displayname}</h2>
-                <span>@{selected.username}</span>
-              </div>
-            </header>
-            <ol aria-label={`Conversation with ${selected.displayname}`}>
-              {conversation.length === 0 && (
-                <li className="chat-empty">
-                  Say hello to {selected.displayname}.
-                </li>
-              )}
-              {conversation.map((message) => (
-                <li
-                  key={message.id}
-                  className={
-                    message.sender_id === session.id
-                      ? "chat-bubble mine"
-                      : "chat-bubble"
-                  }
+      </main>
+    : <div id="chatRoot">
+        <div id="chatLeft">
+          <div id="chatList">
+            {showChats.map((chat, index) => {
+              const lastMessage = chat.messages.at(0);
+              const otherUsername = chat.usernames[0] === sessionUser.username ? chat.usernames[1] : chat.usernames[0];
+              return (
+                <button
+                  className={`chatButton ${chatIndex === index ? "chatButtonActive" : ""}`}
+                  key={index}
+                  onClick={() => {setNewChat(false); updateChatIndex(index);}}
                 >
-                  <span>
-                    {message.sender_id === session.id
-                      ? "You"
-                      : selected.displayname}
-                  </span>
-                  <p>{message.body}</p>
-                  <time dateTime={message.created_at}>
-                    {new Date(message.created_at).toLocaleString([], {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </time>
-                </li>
-              ))}
-            </ol>
-            <form onSubmit={send}>
-              <input
-                aria-label={`Message ${selected.displayname}`}
-                placeholder="Write a message…"
-                value={text}
-                maxLength={5000}
-                onChange={(event) => setText(event.target.value)}
-              />
-              <button
-                type="submit"
-                disabled={!text.trim()}
-                aria-label="Send message"
-              >
-                <Icon name="arrow" />
-              </button>
-            </form>
-          </>
-        ) : (
-          <div className="chat-empty">
-            <Icon name="chat" size={36} />
-            <h2>Your next conversation starts here.</h2>
-            <p>Choose a listener to send a private message.</p>
+                  <div class="chatButtonHeaderRow">
+                    <span class="chatButtonName">{otherUsername}</span>
+                    <span class="chatButtonTime">{chat.newChat ? null : formatTimeAgo(lastMessage.time)}</span>
+                  </div>
+                  {
+                    chat.newChat
+                    ? null
+                    : <p class="chatButtonMessage">{lastMessage.from === sessionUser.username ? "You" : otherUsername}: {lastMessage.message.substring(0, 80)}</p>
+                  }
+                </button>
+              );
+            })}
           </div>
-        )}
-        {error && <p role="alert">{error}</p>}
+          <button id="chatNewButton" onClick={() => setNewChat(true)}>
+            New Chat
+          </button>
+        </div>
+        <div id="chatRight">
+          <div id="chatMessages">
+            {(() => {
+              if (newChat) {
+                return null;
+              }
+              const otherUsername = chats[chatIndex].usernames[0] === sessionUser.username ? chats[chatIndex].usernames[1] : chats[chatIndex].usernames[0];
+              const messages = chats[chatIndex].messages;
+              const messagesRender = [];
+              for (let i=0; i<messages.length; i++) {
+                const message = messages[i];
+                const messageStyle = {
+                  alignSelf: message.from === sessionUser.username ? "flex-end" : "flex-start",
+                  alignItems: message.from === sessionUser.username ? "flex-end" : "flex-start"
+                };
+                messagesRender.push(
+                  <div class="chatMessage" style={messageStyle}>
+                    <span>{formatTimeAgoOrDate(message.time)}</span>
+                    <p>{message.message}</p>
+                  </div>
+                );
+                if (messages[i+1]?.from !== message.from) {
+                  messagesRender.push(
+                    <span class="chatMessageSender" style={messageStyle}>
+                      {message.from === sessionUser.username ? "You" : otherUsername}
+                    </span>
+                  );
+                }
+              }
+              return messagesRender;
+            })()}
+            {
+              newChat
+              ? newChatOptions.length === 0
+                ? <span>You're already chatting with all the users you follow.</span>
+                : <Select
+                    options={newChatOptions}
+                    value={newChatUsername}
+                    onChange={setNewChatUsername}
+                    menuPortalTarget={document.body}
+                    styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
+                  />
+              : null
+            }
+          </div>
+          <div id="messageReplyRow">
+            <input
+              type="text"
+              placeholder="Type your message"
+              value={typedMessage}
+              onChange={(event) => {setTypedMessage(event.target.value)}}
+              onKeyDown={(event) => {if (event.key === "Enter") {sendMessage();}}}
+            />
+            <button class="iconButton" onClick={sendMessage}>
+              <img width="24" height="24" src="https://img.icons8.com/material-outlined/24/sent.png" alt="send message"/>
+            </button>
+          </div>
+        </div>
       </div>
-    </section>
-  );
+  )
 }
+
+
+export default Chat;
