@@ -35,8 +35,8 @@ const chats = [
         usernames: ["sebastian-rap", "charli"],
         messages: [
             {from: "charli", message: "Abcd", time: Date.now()-12*60*60*1000},
-            {from: "sebastian-rap", message: "Abcd", time: Date.now()-20*60*60*1000},
-            {from: "charli", message: "Abcd", time: Date.now()-30*60*60*1000},
+            {from: "charli", message: "Abcd", time: Date.now()-20*60*60*1000},
+            {from: "sebastian-rap", message: "Abcd", time: Date.now()-30*60*60*1000},
             {from: "charli", message: "Abcd", time: Date.now()-40*60*60*1000},
             {from: "sebastian-rap", message: "Abcd", time: Date.now()-50*60*60*1000},
             {from: "charli", message: "Abcd", time: Date.now()-60*60*60*1000},

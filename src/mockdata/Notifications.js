@@ -25,7 +25,7 @@ const notificationsData = [
     },
     {
         type: "message",
-        username: "tinu",
+        username: "charli",
         count: 2
     }
 ];
