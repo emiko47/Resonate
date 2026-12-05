@@ -1,1 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><ellipse cx="64" cy="78" rx="41" ry="34" fill="#F8F4E6" stroke="#111111" stroke-width="4"/><path d="M19 77V64a45 45 0 0 1 90 0v13M85 24l10-12" fill="none" stroke="#FF6A00" stroke-width="9" stroke-linecap="round"/><circle cx="100" cy="13" r="11" fill="#FF6A00"/><rect x="8" y="61" width="23" height="38" rx="11" fill="#FF6A00"/><rect x="97" y="61" width="23" height="38" rx="11" fill="#FF6A00"/><path d="M28 62c-5 12-5 22 0 34m72-34c5 12 5 22 0 34" fill="none" stroke="#111111" stroke-width="4"/><path d="M45 80q7-10 14 0m14 0q7-10 14 0" fill="none" stroke="#111111" stroke-width="5" stroke-linecap="round"/></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 128 128"
+   version="1.1"
+   id="svg3"
+   sodipodi:docname="resonate-mark.svg"
+   inkscape:version="1.3 (0e150ed6c4, 2023-07-21)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs3" />
+  <sodipodi:namedview
+     id="namedview3"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="6.3828125"
+     inkscape:cx="62.98164"
+     inkscape:cy="49.742962"
+     inkscape:window-width="1920"
+     inkscape:window-height="1094"
+     inkscape:window-x="-11"
+     inkscape:window-y="-11"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg3" />
+  <ellipse
+     cx="64"
+     cy="78"
+     rx="41"
+     ry="34"
+     fill="#F8F4E6"
+     stroke="#111111"
+     stroke-width="4"
+     id="ellipse1" />
+  <path
+     d="M 19,77 V 64 c 0,-24.852831 20.147187,-44.99998 45,-44.99998 24.852813,0 45,20.147149 45,44.99998 v 13"
+     fill="none"
+     stroke="#ff6a00"
+     stroke-width="9"
+     stroke-linecap="round"
+     id="path1"
+     sodipodi:nodetypes="csssc" />
+  <rect
+     x="8"
+     y="61"
+     width="23"
+     height="38"
+     rx="11"
+     fill="#FF6A00"
+     id="rect1" />
+  <rect
+     x="97"
+     y="61"
+     width="23"
+     height="38"
+     rx="11"
+     fill="#FF6A00"
+     id="rect2" />
+  <path
+     d="M28 62c-5 12-5 22 0 34m72-34c5 12 5 22 0 34"
+     fill="none"
+     stroke="#111111"
+     stroke-width="4"
+     id="path2" />
+  <path
+     d="M45 80q7-10 14 0m14 0q7-10 14 0"
+     fill="none"
+     stroke="#111111"
+     stroke-width="5"
+     stroke-linecap="round"
+     id="path3" />
+</svg>
