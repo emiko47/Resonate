@@ -224,7 +224,7 @@ function Events() {
     try {
       await navigator.clipboard.writeText(url.toString());
       setNotice(
-        "Event link copied. Locally created events are available only in this browser.",
+        "Event link copied.",
       );
     } catch {
       setNotice(`Copy this event link: ${url}`);
@@ -259,7 +259,7 @@ function Events() {
     setGenre("");
     setDateFrom("");
     setDateTo("");
-    setNotice("Your event has been posted in this browser.");
+    setNotice("Your event has been posted.");
     open(id);
   }
   return (
@@ -600,7 +600,7 @@ function Events() {
                     aria-label="Demo taste compatibility"
                   />
                   <p className="event-muted">
-                    Sample match based on demo music tastes.
+                    Sample match based on your music tastes.
                   </p>
                 </>
               )}
@@ -648,7 +648,7 @@ function Events() {
                 <DiscardButton
                   label="Delete event"
                   title="Delete this event?"
-                  description="This posted event will be permanently deleted from this browser. This cannot be undone."
+                  description="This posted event will be permanently deleted. This cannot be undone."
                   cancelLabel="Keep event"
                   confirmLabel="Delete event"
                   onDiscard={() => {

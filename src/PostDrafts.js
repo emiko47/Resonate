@@ -19,8 +19,7 @@ export default function PostDrafts() {
         <span className="eyebrow">PICK UP WHERE YOU LEFT OFF</span>
         <h1>Post drafts</h1>
         <p>
-          Your saved ideas, ready whenever you are. Drafts are kept in this
-          browser.
+          Your saved ideas, ready whenever you are.
         </p>
       </header>
       <section className="post-draft-list" aria-label="Saved post drafts">
