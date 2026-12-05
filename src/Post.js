@@ -423,7 +423,7 @@ function PostDiscussion({ post, communityId, storageKey, author }) {
         )}
         <div id="discussion-list" hidden={!discussionOpen}>
           <p className="discussion-storage-note">
-            Replies are saved in this browser. Posting as{" "}
+            Posting as{" "}
             <strong>{author}</strong>.
           </p>
           <ol className="thread-list" aria-label="Post discussions">

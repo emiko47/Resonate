@@ -85,7 +85,7 @@ export function DemoAuthProvider({ children }) {
     const saved = readUsers();
     if (saved.some((account) => account.email === normalizedEmail))
       throw new Error(
-        "An account with this email already exists on this browser. Log in instead.",
+        "An account with this email already exists. Log in instead.",
       );
     const account = {
       id: salt,
@@ -116,7 +116,7 @@ export function DemoAuthProvider({ children }) {
       (await passwordDigest(password, account.salt)) !== account.passwordHash
     )
       throw new Error(
-        "Email or password is incorrect. Accounts are saved on the browser where they were created.",
+        "Email or password is incorrect.",
       );
     begin(account);
   }
