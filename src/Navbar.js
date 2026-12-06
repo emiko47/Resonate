@@ -159,9 +159,14 @@ function Navbar() {
               aria-expanded={notificationsOpen}
               aria-controls="notificationDropdown"
               onClick={() => setNotificationsOpen((value) => !value)}
+              disabled={session === null}
             >
               <Icon name="bell" />
-              <span className="notification-dot" />
+              {
+                session
+                ? <span className="notification-dot" />
+                : null
+              }
             </button>
             {notificationsOpen && (
               <section id="notificationDropdown" aria-label="Notifications">
