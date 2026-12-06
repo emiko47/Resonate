@@ -151,7 +151,7 @@ function Home() {
                   Fresh Niche Picks
                 </h2>
                 <span className="homeSectionSub">
-                  Curated tracks from genres you follow
+                  Popular tracks right now
                 </span>
               </div>
               <Link to="/exploremusic" className="homeSectionLink">
