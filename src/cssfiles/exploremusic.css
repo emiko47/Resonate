@@ -28,7 +28,7 @@
 
 .exploreEyebrow {
     margin: 0 0 6px;
-    color: #65756a;
+    color: var(--canvas);
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
@@ -49,13 +49,13 @@
     border: 1px solid #cbd4ce;
     border-radius: 5px;
     background: white;
-    color: #172d25;
+    color: var(--charcoal);
     font: inherit;
 }
 
 .exploreSearch input:focus,
 .exploreSearch select:focus {
-    outline: 2px solid #39745d;
+    outline: 2px solid var(--orange);
     outline-offset: 1px;
 }
 
@@ -63,11 +63,11 @@
     width: auto;
     min-width: 130px;
     margin: 0;
-    background: #245c46;
+    background: var(--orange);
 }
 
 .exploreSearch .findButton:hover {
-    background: #174632;
+    background: var(--orange-deep);
 }
 
 .exploreSearch .findButton:disabled {
@@ -80,13 +80,13 @@
     flex-wrap: wrap;
     gap: 14px;
     padding: 0 20px 4px;
-    color: #65756a;
+    color: var(--muted);
     font-size: 12px;
 }
 
 .emptyResults {
     margin: 20px;
-    color: #65756a;
+    color: var(--muted);
 }
 
 .visuallyHidden {
@@ -159,7 +159,7 @@
     padding: 10px;
     border: 1px solid #d6d6d6;
     border-radius: 8px;
-    background: white;
+    background: var(--paper);
 
     overflow: hidden;
     transition: box-shadow 0.2s ease, transform 0.2s ease;
@@ -223,8 +223,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: #dce8df;
-    color: #245c46;
+    background: var(--orange-soft);
+    color: var(--orange-deep);
     font-size: 23px;
     font-weight: 700;
 }
@@ -267,7 +267,7 @@
 
 .itemType {
     margin: 0 0 2px;
-    color: #39745d;
+    color: var(--orange);
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
@@ -275,7 +275,7 @@
 
 .itemTags {
     margin: 2px 0 6px;
-    color: #78847b;
+    color: var(--canvas);
     font-size: 10px;
     line-height: 1.4;
     overflow-wrap: anywhere;
@@ -453,13 +453,13 @@
 
 .providerModal h2 {
     margin: 0 36px 12px 0;
-    color: #172d25;
+    color: var(--charcoal);
     font-size: 20px;
 }
 
 .providerModal p {
     margin: 0;
-    color: #4f5c53;
+    color: var(--muted);
     line-height: 1.5;
 }
 
@@ -483,7 +483,7 @@
     min-height: 40px;
     margin: 0;
     padding: 8px 14px;
-    border: 1px solid #245c46;
+    border: 1px solid var(--orange);
     border-radius: 5px;
     cursor: pointer;
     font: inherit;
@@ -491,11 +491,11 @@
 
 .cancelButton {
     background: white;
-    color: #245c46;
+    color: var(--orange-deep);
 }
 
 .providerModalActions .findButton {
-    background: #245c46;
+    background: var(--orange);
     color: white;
 }
 
@@ -506,7 +506,7 @@
 }
 
 .reviewForm label {
-    color: #23332d;
+    color: var(--charcoal);
     font-size: 13px;
     font-weight: 700;
 }
@@ -515,7 +515,7 @@
     width: 100%;
     min-height: 120px;
     padding: 10px 12px;
-    border: 1px solid #cbd4ce;
+    border: 1px solid var(--orange-soft);
     border-radius: 5px;
     color: #23332d;
     font: inherit;
@@ -524,7 +524,7 @@
 }
 
 .reviewForm textarea:focus {
-    outline: 2px solid #39745d;
+    outline: 2px solid var(--orange);
     outline-offset: 1px;
 }
 
@@ -829,12 +829,12 @@
     width: auto;
     min-width: 130px;
     margin: 0;
-    background: #245c46;
+    background: var(--orange);
 }
 
 .catalogNotice {
     margin: 4px 20px 10px;
-    color: #64766d;
+    color: var(--orange-deep);
     font-size: 13px;
 }
 
@@ -856,7 +856,7 @@
     border: 1px solid #dfe6e1;
     border-radius: 5px;
     background: #fff;
-    color: #285d46;
+    color: var(--charcoal);
     cursor: pointer;
     font: inherit;
     font-size: 12px;
@@ -886,9 +886,9 @@
 }
 
 .searchTrail li button[aria-current="page"] {
-    border-color: #9bb9a8;
-    background: #edf4ef;
-    color: #193b2e;
+    border-color: var(--orange-soft);
+    background: var(--orange-soft);
+    color: var(--orange-deep);
 }
 
 .searchTrail li button small {
@@ -900,8 +900,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: #dce8df;
-    color: #245c46;
+    background: var(--orange-soft);
+    color: var(--orange-deep);
     font-size: 23px;
     font-weight: 700;
 }
@@ -933,7 +933,8 @@
 }
 
 .itemReviewsHeader > span {
-    color: #193b2e;
+    /* color: #193b2e; */
+    color: var(--orange-deep);
     font-size: 13px;
     font-weight: 700;
 }
@@ -947,7 +948,8 @@
     padding: 7px 0;
     border: 0;
     background: transparent;
-    color: #285d46;
+    /* color: #285d46; */
+    color: var(--orange-deep);
     cursor: pointer;
     font: inherit;
     font-size: 12px;
@@ -964,9 +966,9 @@
     align-items: center;
     gap: 24px;
     padding: 20px;
-    border: 1px solid #e1e8e3;
+    border: 1px solid var(--orange-soft);
     border-radius: 6px;
-    background: #f5f8f6;
+    background: var(--canvas);
 }
 
 .reviewArtwork {
@@ -985,25 +987,25 @@
 
 .reviewItemCopy h2 {
     margin: 4px 0 7px;
-    color: #193b2e;
+    color: var(--orange-deep);
     font-size: 24px;
     overflow-wrap: anywhere;
 }
 
 .reviewItemCopy .artistName {
     margin: 0 0 8px;
-    color: #4f6257;
+    color: var(--charcoal);
     font-size: 14px;
 }
 
 .reviewItemCopy a {
-    color: #285d46;
+    color: var(--orange-deep);
     font-size: 12px;
 }
 
 .reviewItemExtra {
     margin: 6px 0;
-    color: #596a60;
+    color: var(--canvas);
     font-size: 12px;
     line-height: 1.5;
 }
@@ -1022,7 +1024,7 @@
 
 .itemReviewListHeading h3 {
     margin: 0;
-    color: #193b2e;
+    color: var(--charcoal);
     font-size: 17px;
 }
 
@@ -1054,7 +1056,7 @@
 
 .reviewBody {
     margin: 9px 0 0;
-    color: #45554b;
+    color: var(--muted);
     font-size: 13px;
     line-height: 1.65;
     white-space: pre-wrap;
@@ -1071,7 +1073,7 @@
     padding: 3px 0;
     border: 0;
     background: transparent;
-    color: #285d46;
+    color: var(--orange-deep);
     cursor: pointer;
     font: inherit;
     font-size: 12px;
@@ -1081,16 +1083,16 @@
 .noItemReviews {
     margin: 0;
     padding: 22px 0;
-    color: #748178;
+    color: var(--muted);
     font-size: 13px;
 }
 
 .itemReviewComposer {
     margin-top: 20px;
     padding: 18px;
-    border: 1px solid #dfe6e1;
+    border: 1px solid var(--orange-soft);
     border-radius: 6px;
-    background: #f8faf8;
+    background: var(--canvas);
 }
 
 .itemReviewsFooter {
@@ -1111,7 +1113,7 @@
 }
 
 .itemReviewsFooter .findButton {
-    background: #245c46;
+    background: var(--orange);
 }
 
 @media (max-width: 550px) {
@@ -1195,7 +1197,7 @@
     gap: 8px;
     margin: 0 20px 12px;
     font-size: 13px;
-    color: var(--text-secondary, #64766d);
+    color: var(--text-secondary, var(--muted));
 }
 .activeMusicSearch button {
     cursor: pointer;
