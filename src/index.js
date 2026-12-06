@@ -1,7 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./cssfiles/index.css";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import Navbar from "./Navbar";
 import Home from "./Home";
 import ExploreMusic from "./ExploreMusic";
@@ -17,12 +23,29 @@ import Chat from "./Chat";
 import Search from "./Search";
 import Profile from "./Profile";
 import AccountAccess from "./AccountAccess";
-import { DemoAuthProvider } from "./DemoAuth";
+import { DemoAuthProvider, useDemoAuth } from "./DemoAuth";
 import { initMockData } from "./mockdata/MockDataStorage";
 import "./cssfiles/theme.css";
 import "./cssfiles/creationflows.css";
 
 initMockData();
+
+function RequireAuth({ children }) {
+  const { session } = useDemoAuth();
+  const location = useLocation();
+
+  if (!session) {
+    const nextPath = `${location.pathname}${location.search}`;
+    return (
+      <Navigate
+        to={`/login?next=${encodeURIComponent(nextPath)}`}
+        replace
+      />
+    );
+  }
+
+  return children;
+}
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
@@ -32,23 +55,87 @@ root.render(
         <Routes>
           <Route path="login" element={<AccountAccess />} />
           <Route path="signup" element={<AccountAccess signup />} />
+
+          {/* Navbar stays accessible to everyone */}
           <Route element={<Navbar />}>
+            {/* Public Browsing Routes */}
             <Route index element={<Home />} />
             <Route path="exploremusic" element={<ExploreMusic />} />
-            <Route path="communities">
-              <Route index element={<Communities />} />
-              <Route path=":communityId">
-                <Route index element={<Community />} />
-                <Route path=":postId" element={<Post />} />
-              </Route>
-            </Route>
-            <Route path="createcommunity" element={<CreateCommunity />} />
-            <Route path="createpost" element={<CreatePost />} />
-            <Route path="postdrafts" element={<PostDrafts />} />
-            <Route path="events" element={<Events />} />
-            <Route path="mycollections" element={<MyCollections />} />
-            <Route path="chat" element={<Chat />} />
             <Route path="search" element={<Search />} />
+
+            {/* Account-Specific Protected Routes */}
+            <Route
+              path="communities"
+              element={
+                <RequireAuth>
+                  <Communities />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="communities/:communityId"
+              element={
+                <RequireAuth>
+                  <Community />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="communities/:communityId/:postId"
+              element={
+                <RequireAuth>
+                  <Post />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="events"
+              element={
+                <RequireAuth>
+                  <Events />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="createcommunity"
+              element={
+                <RequireAuth>
+                  <CreateCommunity />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="createpost"
+              element={
+                <RequireAuth>
+                  <CreatePost />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="postdrafts"
+              element={
+                <RequireAuth>
+                  <PostDrafts />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="mycollections"
+              element={
+                <RequireAuth>
+                  <MyCollections />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="chat"
+              element={
+                <RequireAuth>
+                  <Chat />
+                </RequireAuth>
+              }
+            />
             <Route path="myprofile" element={<Profile />} />
           </Route>
         </Routes>
