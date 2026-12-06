@@ -271,34 +271,6 @@ function Navbar() {
               </NavLink>
             ))}
           </nav>
-          <div className="sidebar-bottom">
-            <div className="sidebar-note">
-              <Icon name="headphones" size={26} />
-              <strong>
-                Good music.
-                <br />
-                Better company.
-              </strong>
-              <p>Find the sounds and people that resonate with you.</p>
-              <Link to="/exploremusic">
-                Start exploring <Icon name="arrow" size={16} />
-              </Link>
-            </div>
-            <NavLink
-              to="/myprofile"
-              className="sidebar-account"
-              aria-label="Your profile"
-              title="Your profile"
-            >
-              <span className="sidebar-avatar">
-                <Icon name="user" size={18} />
-              </span>
-              <span className="sidebar-label">
-                <strong>My profile</strong>
-                <small>Your corner of Resonate</small>
-              </span>
-            </NavLink>
-          </div>
         </aside>
         <section id="routeContainer" aria-label="Page content">
           <Outlet />
