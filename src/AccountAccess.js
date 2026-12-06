@@ -71,7 +71,7 @@ export default function AccountAccess({ signup = false }) {
         <img className="account-wave" src="/assets/sound-wave.svg" alt="" />
       </section>
       <section className="account-panel">
-        <Link to={destination} className="account-back">
+        <Link to="/" className="account-back">
           <Icon name="left" size={18} />
           Back to browsing
         </Link>
