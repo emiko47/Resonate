@@ -35,8 +35,8 @@ Navigate to http://localhost:3000.
 
 ## External Libraries
 
-* React & React DOM (`react`, `react-dom`) - Component-based UI framework
-* React Router (`react-router-dom`) - Client-side routing and protected route guards
-* Leaflet (`leaflet`) - Interactive event maps and coordinate selection
-* React Select (`react-select`) - Searchable multi-tag and genre selection controls
-* Map & Icon Assets - OpenStreetMap map tiles, Icons8 external streaming/action icons, and custom SVG illustrations/icons in `public/assets/` and `src/Icon.js`
+* **React & React DOM (`react`, `react-dom`):** Component-based UI framework
+* **React Router (`react-router-dom`):** Client-side routing and protected route guards
+* **Leaflet (`leaflet`):** Interactive event maps and coordinate selection
+* **React Select (`react-select`):** Searchable multi-tag and genre selection controls
+* **Map & Icon Assets:** OpenStreetMap map tiles, Icons8 external streaming/action icons, and custom SVG illustrations/icons in `public/assets/` and `src/Icon.js`
