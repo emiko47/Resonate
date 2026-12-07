@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Select from "react-select";
 import "./cssfiles/chat.css";
@@ -11,7 +11,6 @@ function Chat() {
   const [typedMessage, setTypedMessage] = useState("");
   const [newChat, setNewChat] = useState(false);
   const [newChatUsername, setNewChatUsername] = useState(null);
-  const [firstNewChat, setFirstNewChat] = useState(true);
   const { session } = useDemoAuth();
   
   const users = getJsonItem(usersStorageKey);
@@ -30,17 +29,6 @@ function Chat() {
   const { hash } = useLocation();
   const hashChatIndex = showChats.findIndex(c => c.usernames.includes(hash.substring(1)));
   const [chatIndex, updateChatIndex] = useState(hashChatIndex !== -1 ? hashChatIndex : 0);
-  useEffect(() => {
-    if (firstNewChat) {
-      return;
-    }
-    if (!newChat && chatIndex > 0) {
-      updateChatIndex(chatIndex-1);
-    }
-    if (!newChat) {
-      setNewChatUsername("");
-    }
-  }, [newChat]);
 
   const newChatOptions = (sessionUser?.collections?.followedUsers || []).map(uid => {
     const user = users.find(u => u.id === uid);
@@ -93,7 +81,11 @@ function Chat() {
                 <button
                   className={`chatButton ${chatIndex === index ? "chatButtonActive" : ""}`}
                   key={index}
-                  onClick={() => {setNewChat(false); updateChatIndex(index);}}
+                  onClick={() => {
+                    updateChatIndex(newChat ? Math.max(0, index - 1) : index);
+                    setNewChat(false);
+                    setNewChatUsername(null);
+                  }}
                 >
                   <div class="chatButtonHeaderRow">
                     <span class="chatButtonName">{otherUsername}</span>
@@ -108,7 +100,7 @@ function Chat() {
               );
             })}
           </div>
-          <button id="chatNewButton" onClick={() => {setNewChat(true); setFirstNewChat(false);}}>
+          <button id="chatNewButton" onClick={() => setNewChat(true)}>
             New Chat
           </button>
         </div>
