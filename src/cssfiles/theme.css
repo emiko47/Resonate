@@ -688,7 +688,6 @@ textarea {
   border: 0;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 2px 5px #11108;
 }
 .events-tabs button:not([aria-selected="true"]) {
   background: transparent;
