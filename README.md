@@ -4,13 +4,9 @@
 
 **Group T02-3:** Emiko Emiko, Declan Grant, Sajid Khalid, San Lee, Shayaan Musthafa
 
----
-
 ## Overview
 
 **Resonate** is an interactive React web prototype designed for underground music listeners, hobbyist DJs, and independent local artists. Unlike mainstream streaming services and social platforms that rely on broad algorithms or separate discussion from live shows, Resonate brings niche music discovery, genre-focused community threads, local live events, and personal taste curation together in one place.
-
----
 
 ## Key Implemented Features
 
@@ -21,8 +17,6 @@
 * **Local Events & Spatial Map (`/events`):** Filterable local event feed synchronized with an interactive map, event detail modals with taste compatibility scores, RSVP/Save toggles, and an event creation modal.
 * **My Collections (`/mycollections`):** Unified library organizing saved tracks, liked songs, bookmarked discussions, saved reviews, and user-created posts/events.
 * **Music-Based Profile (`/myprofile`):** Customizable display name, avatar, 280-character bio, city, favourite genres, and top three recommended artists.
-
----
 
 ## Running the Project Locally
 
