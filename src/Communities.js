@@ -32,11 +32,20 @@ function Communities() {
     setJsonItem(communitiesGenreFilterStorageKey, filterGenres);
   }, [filterGenres]);
 
-  const communities = getJsonItem(communitiesStorageKey);
-  const users = getJsonItem(usersStorageKey);
+  const storedCommunities = getJsonItem(communitiesStorageKey);
+  const communities = Array.isArray(storedCommunities) ? storedCommunities : [];
+  const storedUsers = getJsonItem(usersStorageKey);
+  const users = Array.isArray(storedUsers) ? storedUsers : [];
   const { session } = useDemoAuth();
-  const userCommunityIds = session?.id && users.find(u => u.id === session.id).communities;
-  const userCommunities = (session?.id && communities.filter(c => userCommunityIds.includes(c.id))) || [];
+  const currentUser = session?.id
+    ? users.find((user) => user.id === session.id)
+    : null;
+  const userCommunityIds = Array.isArray(currentUser?.communities)
+    ? currentUser.communities
+    : [];
+  const userCommunities = communities.filter((community) =>
+    userCommunityIds.includes(community.id),
+  );
 
   const data = [
     { label: "Discover", communities: communities },
