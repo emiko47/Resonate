@@ -1,6 +1,6 @@
 # Resonate - A Niche Social Network for Niche Music
 
-**Course:** CPSC 481: Foundations of Human-Computer Interaction (Fall 2026) 
+**Course:** CPSC 481: Human-Computer Interaction (Fall 2026) 
 
 **Group T02-3:** Emiko Emiko, Declan Grant, Sajid Khalid, San Lee, Shayaan Musthafa
 
