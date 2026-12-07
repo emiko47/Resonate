@@ -1,70 +1,48 @@
-# Getting Started with Create React App
+# Resonate - A Niche Social Network for Niche Music
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+**Course:** CPSC 481: Foundations of Human-Computer Interaction (Fall 2026) 
 
-## Available Scripts
+**Group T02-3:** Emiko Emiko, Declan Grant, Sajid Khalid, San Lee, Shayaan Musthafa
 
-In the project directory, you can run:
+---
 
-### `npm start`
+## Overview
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+**Resonate** is an interactive React web prototype designed for underground music listeners, hobbyist DJs, and independent local artists. Unlike mainstream streaming services and social platforms that rely on broad algorithms or separate discussion from live shows, Resonate brings niche music discovery, genre-focused community threads, local live events, and personal taste curation together in one place.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+## Key Implemented Features
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+* **Home Dashboard (`/`):** Public landing page displaying *Fresh Niche Picks*, *What's New in Communities*, *Events Near You*, and *Active Boards*.
+* **Accounts (`/login`, `/signup`):** Local account registration, login, and session persistence via `localStorage`.
+* **Explore Music (`/exploremusic`):** Catalog search and filtering across songs, artists, genres, subgenres, and niches, including a **Find Similar Music** modal, reviews, external streaming redirects, and bookmarking/liking.
+* **Communities & Nested Discussions (`/communities`):** Discover and joined community boards with keyword and genre tag filtering, post creation with automatic draft saving, and multi-level nested replies.
+* **Local Events & Spatial Map (`/events`):** Filterable local event feed synchronized with an interactive map, event detail modals with taste compatibility scores, RSVP/Save toggles, and an event creation modal.
+* **My Collections (`/mycollections`):** Unified library organizing saved tracks, liked songs, bookmarked discussions, saved reviews, and user-created posts/events.
+* **Music-Based Profile (`/myprofile`):** Customizable display name, avatar, 280-character bio, city, favourite genres, and top three recommended artists.
 
-### `npm run build`
+---
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Running the Project Locally
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+1. **Install dependencies:**
+    ```
+    npm install
+    ```
+2. **Start the development server:**
+    ```
+    npm start
+    ```
+3. **Open in your browser:**
+Navigate to http://localhost:3000.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+*(To reset all saved accounts, posts, drafts, and collections back to the initial mock dataset, clear your browser's cookies for `localhost:3000` and refresh the page.)*
 
-### `npm run eject`
+## External Libraries
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+* React & React DOM (`react`, `react-dom`) - Component-based UI framework
+* React Router (`react-router-dom`) - Client-side routing and protected route guards
+* Leaflet (`leaflet`) - Interactive event maps and coordinate selection
+* React Select (`react-select`) - Searchable multi-tag and genre selection controls
+* Map & Icon Assets - OpenStreetMap map tiles, Icons8 external streaming/action icons, and custom SVG illustrations/icons in `public/assets/` and `src/Icon.js`
