@@ -1,5 +1,5 @@
 import { useUserCollections } from "./CollectionHooks";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDemoAuth } from "./DemoAuth";
 import { toggleUserCollectionItem } from "./Functions";
 import { communitiesData } from "./mockdata/Communities";
@@ -78,7 +78,14 @@ function group(id, title, description, items) {
 function MyCollectionsPage({ userId }) {
   const [collections, setCollections] = useUserCollections(userId);
   const [activeTab, setActiveTab] = useState("all");
+  const [toastMessage, setToastMessage] = useState("");
+  const toastTimeoutRef = useRef(null);
   const itemsById = collections.itemsById || {};
+
+  useEffect(
+    () => () => window.clearTimeout(toastTimeoutRef.current),
+    [],
+  );
 
   const createdPosts = discussionEntries(
     collections.createdPosts,
@@ -167,6 +174,24 @@ function MyCollectionsPage({ userId }) {
     setCollections(
       toggleUserCollectionItem(userId, item.collectionKey, item.id),
     );
+    const collectionNames = {
+      likedSongs: "Liked Songs",
+      savedMusic: "Saved Music",
+      savedGenres: "Saved Genres",
+      savedSubgenres: "Saved Subgenres",
+      savedNiches: "Saved Niches",
+      savedDiscussions: "Saved Discussions",
+      savedReviews: "Saved Reviews",
+      followedArtists: "Following",
+      followedUsers: "Following",
+      createdPosts: "My Creations",
+      createdReviews: "My Creations",
+      createdEvents: "My Creations",
+    };
+    const label = item.label || item.title || "Item";
+    setToastMessage(`Removed ${label} from ${collectionNames[item.collectionKey] || "your collection"}.`);
+    window.clearTimeout(toastTimeoutRef.current);
+    toastTimeoutRef.current = window.setTimeout(() => setToastMessage(""), 2500);
   }
 
   const totalItems = groups.reduce(
@@ -277,6 +302,11 @@ function MyCollectionsPage({ userId }) {
           </section>
         ))}
       </div>
+      {toastMessage && (
+        <div className="collectionToast" role="status" aria-live="polite">
+          {toastMessage}
+        </div>
+      )}
     </main>
   );
 }

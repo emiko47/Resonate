@@ -223,3 +223,17 @@
 		padding-top: 3px;
 	}
 }
+
+.collectionToast {
+	position: fixed;
+	right: 24px;
+	bottom: 24px;
+	z-index: 2000;
+	max-width: calc(100vw - 32px);
+	padding: 14px 20px;
+	border-radius: 6px;
+	background: #23332d;
+	color: #fff;
+	font-size: 13px;
+	box-shadow: 0 4px 15px rgba(0, 0, 0, .2);
+}

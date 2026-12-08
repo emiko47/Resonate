@@ -175,6 +175,7 @@ function SongTile({
               className={`iconButtonEM ${liked ? "isSaved" : ""}`}
               aria-label={`${liked ? "Unlike" : "Like"} ${title}`}
               aria-pressed={liked}
+              title={liked ? "Unlike song" : "Like song"}
               onClick={() => onToggleLike(song)}
             >
               <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
@@ -206,7 +207,7 @@ function SongTile({
             className="iconButtonEM"
             type="button"
             aria-label={`Review ${title}`}
-            title="Review song"
+            title="See Reviews"
             onClick={() => onReview(song)}
           >
             <img src="https://img.icons8.com/windows/32/chat.png" alt="" />
@@ -216,11 +217,11 @@ function SongTile({
             className="iconButtonEM"
             type="button"
             aria-label={`Share ${title}`}
-            title="Share song"
+            title={`Share ${itemType}`}
             onClick={() => onShare(song)}
           >
             <img
-              src="https://img.icons8.com/ios-glyphs/30/share--v1.png"
+              src="https://img.icons8.com/material-outlined/24/share-rounded.png"
               alt=""
             />
           </button>
@@ -326,6 +327,7 @@ function ExploreMusicPage({ userId, session }) {
   );
   const [reviewError, setReviewError] = useState("");
   const [toastMessage, setToastMessage] = useState("");
+  const toastTimeoutRef = useRef(null);
 
   useEffect(() => {
     writeExploreProgress(userId, {
@@ -367,6 +369,11 @@ function ExploreMusicPage({ userId, session }) {
     itemReviews,
     expandedReviews,
   ]);
+
+  useEffect(
+    () => () => window.clearTimeout(toastTimeoutRef.current),
+    [],
+  );
 
   const openSimilarModal = (song) => {
     setSelectedSong(song);
@@ -519,15 +526,56 @@ function ExploreMusicPage({ userId, session }) {
     });
   };
 
+  const showToast = (message) => {
+    window.clearTimeout(toastTimeoutRef.current);
+    setToastMessage(message);
+    toastTimeoutRef.current = window.setTimeout(() => {
+      setToastMessage("");
+    }, 2500);
+  };
+
   const handleToggleSave = (item) => {
     const itemType = item.type || "song";
     const collectionName = collectionForType[itemType] || "savedMusic";
+    const wasSaved = isItemSaved(item);
+    const collectionLabel = {
+      savedMusic: "Saved Music",
+      followedArtists: "Following",
+      savedGenres: "Saved Genres",
+      savedSubgenres: "Saved Subgenres",
+      savedNiches: "Saved Niches",
+    }[collectionName];
     setCollections(
       toggleUserCollectionItem(userId, collectionName, item.id, {
         ...item,
         type: itemType,
         label: item.label || item.title,
       }),
+    );
+    const label = item.label || item.title || "Item";
+    showToast(
+      `${wasSaved ? "Removed" : "Added"} ${label} ${wasSaved ? "from" : "to"} ${collectionLabel}.`,
+    );
+  };
+
+  const isItemLiked = (item) =>
+    (collections.likedSongs || []).some((entry) => {
+      const likedId = entry && typeof entry === "object" ? entry?.id : entry;
+      return String(likedId) === String(item.id);
+    });
+
+  const handleToggleLike = (item) => {
+    const wasLiked = isItemLiked(item);
+    setCollections(
+      toggleUserCollectionItem(userId, "likedSongs", item.id, {
+        ...item,
+        type: "song",
+        label: item.label || item.title,
+      }),
+    );
+    const label = item.label || item.title || "Song";
+    showToast(
+      `${wasLiked ? "Removed" : "Added"} ${label} ${wasLiked ? "from" : "to"} Liked Songs.`,
     );
   };
 
@@ -596,12 +644,7 @@ function ExploreMusicPage({ userId, session }) {
   };
 
   const handleShare = (song) => {
-    setToastMessage("Link copied successfully");
-
-    // Hide the toast after 2.5 seconds.
-    window.setTimeout(() => {
-      setToastMessage("");
-    }, 2500);
+    showToast("Link copied successfully");
   };
 
   return (
@@ -734,20 +777,8 @@ function ExploreMusicPage({ userId, session }) {
             song={song}
             saved={isItemSaved(song)}
             onToggleSave={handleToggleSave}
-            liked={collections.likedSongs.some(
-              (entry) =>
-                String(typeof entry === "object" ? entry?.id : entry) ===
-                String(song.id),
-            )}
-            onToggleLike={(item) =>
-              setCollections(
-                toggleUserCollectionItem(userId, "likedSongs", item.id, {
-                  ...item,
-                  type: "song",
-                  label: item.label || item.title,
-                }),
-              )
-            }
+            liked={isItemLiked(song)}
+            onToggleLike={handleToggleLike}
             onProviderSearch={(item, provider) =>
               setProviderPrompt({ item, provider })
             }
@@ -1154,6 +1185,8 @@ function ExploreMusicPage({ userId, session }) {
                       song={song}
                       saved={isItemSaved(song)}
                       onToggleSave={handleToggleSave}
+                      liked={isItemLiked(song)}
+                      onToggleLike={handleToggleLike}
                       onProviderSearch={(item, provider) =>
                         setProviderPrompt({ item, provider })
                       }

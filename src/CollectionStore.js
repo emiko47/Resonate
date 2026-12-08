@@ -30,7 +30,12 @@ export function writeCollectionCache(id, value) {
     );
   }
   const users = getJsonItem(usersStorageKey);
-  users.find((user) => user.id === id).collections = collections;
-  setJsonItem(usersStorageKey, users);
+  if (Array.isArray(users)) {
+    const user = users.find((entry) => entry.id === id);
+    if (user) {
+      user.collections = collections;
+      setJsonItem(usersStorageKey, users);
+    }
+  }
   return collections;
 }
